@@ -1,33 +1,56 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Sun, 8 Nov 2026 14:30:00 +0100
-Subject: [PATCH] pco: Do 2D RGBA8 and 32-bit-per-channel image stores in software
+Subject: [PATCH 09/23] pco: Do 2D image stores in software on the GE8300
+ (device-local workaround)
 
-On the GE8300 the TPU write path (smp.wrt) only lands texel (0, 0): every
-imageStore() at another coordinate is silently dropped. RetroArch converts
-RGB565 frames to RGBA8 with a compute shader that does exactly that, so the
-game picture stayed black. Do what the image atomics already do: twiddle
-the coordinates in software and write the texel with a bounds-checked
-global store. Covered: 2D, non-MSAA, identity-swizzle RGBA8 and
+Device-local workaround, keyed on the GE8300 BVNC (22.102.54.38); not
+meant for upstream in this form.
+
+On the GE8300 the TPU write path (smp.wrt) only lands texel (0, 0):
+every imageStore() at another coordinate is silently dropped. The root
+cause is not known: it may be a hardware erratum (no BRN is known to
+us) or a driver bug in the smp.wrt coordinate or texture state encoding
+for this core. RetroArch converts RGB565 frames to RGBA8 with a compute
+shader that does exactly that, so the game picture stayed black.
+
+On that core, do what the image atomics already do: twiddle the
+coordinates in software and write the texel with a bounds-checked
+global store, followed by a DMA flush so that TPU reads of the image
+see it. Covered: 2D, non-MSAA, identity-swizzle RGBA8 and
 32-bit-per-channel formats; anything else still uses the TPU.
 
-Limitations: the address is the view's base address, so stores into a mip
-level other than the view's base may land wrongly; BGRA8 storage images
-still take the TPU path.
+The software path is only taken at run time for twiddled 2D images
+(texture state TEXTYPE_2D): linear images (e.g. legacy scanout WSI
+images) and 3D twiddled ones take the TPU store, which is lowered in
+place in the else branch of that run-time check. Out-of-range
+coordinates and array layers are discarded (robust image access). The
+address is the one of the image's first mip level, so stores to
+another level (view base level or lod not 0) are dropped instead of
+corrupting level 0; BGRA8 storage images still take the TPU path.
 
-Tested: tools/gpu/vklinear (compute mode) at 240x160, 256x224, 320x240,
-241x161; RetroArch (Vulkan) with mGBA shows the game; vkmark unchanged.
-Details: docs/pvr-linear-texture.md.
+Tested on the GE8300: RetroArch (Vulkan) with mGBA shows the game,
+vkmark is unchanged.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+For upstream this needs the root cause: if it is an erratum, a BRN in
+the device info tables, gated on PVR_HAS_QUIRK() instead of the BVNC.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: leow149 <leow149@lucidmail.xyz>
 ---
+ src/imagination/pco/pco_nir_tex.c | 142 ++++++++++++++++++++++++++++++
+ src/imagination/pco/usclib/tex.cl |  12 +++
+ 2 files changed, 154 insertions(+)
+
+diff --git a/src/imagination/pco/pco_nir_tex.c b/src/imagination/pco/pco_nir_tex.c
+index 19addc4..c000fcd 100644
 --- a/src/imagination/pco/pco_nir_tex.c
 +++ b/src/imagination/pco/pco_nir_tex.c
-@@ -1380,6 +1380,116 @@
+@@ -1380,6 +1380,145 @@ lower_image(nir_builder *b, nir_intrinsic_instr *intr, void *cb_data)
        return true;
     }
  
-+   /* Software image stores.
++   /* Software image stores (GE8300 22.102.54.38 only).
 +    *
 +    * The TPU write path (smp.wrt) only lands texel (0, 0) on GE8300: every
 +    * store at a non-zero coordinate is silently dropped. Do the same thing the
@@ -39,9 +62,14 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 +    * this way (RGBA8 and 32-bit-per-channel ones) take this path, anything
 +    * else keeps using the TPU.
 +    */
++   const bool tpu_write_broken =
++      dev_info->ident.b == 22 && dev_info->ident.v == 102 &&
++      dev_info->ident.n == 54 && dev_info->ident.c == 38;
++   bool sw_store_if = false;
 +   unsigned sw_texel_dwords = 0;
 +   bool sw_merge_bytes = false;
-+   if (write_data && !ia && format != PIPE_FORMAT_NONE && !msaa &&
++   if (tpu_write_broken && write_data && !ia &&
++       format != PIPE_FORMAT_NONE && !msaa &&
 +       image_dim == GLSL_SAMPLER_DIM_2D && util_format_is_plain(format)) {
 +      const struct util_format_description *fdesc = util_format_description(format);
 +      bool identity_swizzle = true;
@@ -78,6 +106,15 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 +                                    nir_ult(b, nir_channel(b, xy, 0), nir_channel(b, size_comps, 0)),
 +                                    nir_ult(b, nir_channel(b, xy, 1), nir_channel(b, size_comps, 1)));
 +
++      /*
++       * The address computed below is the one of the image's first mip
++       * level: a store to any other level (a view with a non-zero base
++       * level, or a non-zero lod) cannot be placed, so it is dropped rather
++       * than written over level 0.
++       */
++      nir_def *level = nir_iadd(b, usclib_tex_state_base_level(b, tex_state), lod);
++      in_bounds = nir_iand(b, in_bounds, nir_ieq_imm(b, level, 0));
++
 +      nir_def *twiddled_offset =
 +         usclib_twiddle2d(b, xy, nir_channels(b, size_comps, 0b11));
 +      twiddled_offset =
@@ -86,7 +123,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 +      if (is_array) {
 +         nir_def *array_index = nir_channel(b, coords, 2);
 +         nir_def *array_max = usclib_tex_state_array_max(b, tex_state);
-+         array_index = nir_iclamp(b, array_index, nir_imm_int(b, 0), array_max);
++         /* Out-of-range layers are discarded, as robustImageAccess wants. */
++         in_bounds = nir_iand(b, in_bounds, nir_uge(b, array_max, array_index));
 +
 +         nir_def *tex_meta = nir_load_tex_meta_pco(b,
 +                                                   PCO_IMAGE_META_COUNT,
@@ -119,6 +157,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 +         texel = nir_trim_vector(b, write_data, sw_texel_dwords);
 +      }
 +
++      /*
++       * Only twiddled 2D images (TEXTYPE_2D) have the layout computed
++       * above; linear (TEXTYPE_STRIDE) and 3D twiddled ones keep the TPU
++       * store, lowered below in the else branch of this if.
++       */
++      nir_def *twiddled_2d = usclib_tex_state_is_twiddled_2d(b, tex_state);
++      nir_push_if(b, twiddled_2d);
 +      nir_push_if(b, in_bounds);
 +      {
 +         nir_store_global_2x32(b,
@@ -128,15 +173,55 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 +                               .access = nir_intrinsic_access(intr),
 +                               .align_mul = 4,
 +                               .align_offset = 0);
++
++         /*
++          * Make the store visible to TPU reads of the same image, as the
++          * atomics path does.
++          */
++         nir_dma_flush_pco(b, addr);
 +      }
 +      nir_pop_if(b, NULL);
 +
-+      data->common.uses.usclib = true;
++      /* The TPU store below goes into the else branch, closed at the end. */
++      nir_push_else(b, NULL);
++      sw_store_if = true;
 +
-+      nir_instr_remove(&intr->instr);
-+      return true;
++      data->common.uses.usclib = true;
 +   }
 +
     unsigned smp_desc = ia ? PCO_IA_SAMPLER : PCO_POINT_SAMPLER;
     nir_def *smp_state = nir_load_smp_state_pco(b,
                                                 ROGUE_NUM_TEXSTATE_DWORDS,
+@@ -1542,6 +1681,9 @@ lower_image(nir_builder *b, nir_intrinsic_instr *intr, void *cb_data)
+       return true;
+    }
+ 
++   if (sw_store_if)
++      nir_pop_if(b, NULL);
++
+    nir_instr_remove(&intr->instr);
+    return true;
+ }
+diff --git a/src/imagination/pco/usclib/tex.cl b/src/imagination/pco/usclib/tex.cl
+index 58ada4d..e3f74cf 100644
+--- a/src/imagination/pco/usclib/tex.cl
++++ b/src/imagination/pco/usclib/tex.cl
+@@ -93,6 +93,18 @@ usclib_tex_state_size(uint4 tex_state, uint num_comps, enum glsl_sampler_dim dim
+    return size_comps;
+ }
+ 
++/* Whether the image is a twiddled 2D one (not linear, not 3D twiddled). */
++bool
++usclib_tex_state_is_twiddled_2d(uint4 tex_state)
++{
++   uint32_t texstate_image_word0[] = {tex_state.x, tex_state.y};
++   struct ROGUE_TEXSTATE_IMAGE_WORD0 texstate_image_struct;
++
++   ROGUE_TEXSTATE_IMAGE_WORD0_unpack(texstate_image_word0, &texstate_image_struct);
++
++   return texstate_image_struct.textype == ROGUE_TEXSTATE_TEXTYPE_2D;
++}
++
+ uint
+ usclib_tex_state_base_level(uint4 tex_state)
+ {

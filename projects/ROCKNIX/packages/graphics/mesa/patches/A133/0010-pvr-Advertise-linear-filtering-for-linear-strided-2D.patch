@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Sun, 8 Nov 2026 14:30:00 +0100
-Subject: [PATCH] pvr: Advertise linear filtering for linear (strided) 2D images
+Subject: [PATCH 10/23] pvr: Advertise linear filtering for linear (strided) 2D
+ images
 
 Linear images are always 2D, single layer and single level, and the TPU
 filters strided textures in 2D (the driver already sets the IMG-specific
@@ -13,11 +14,17 @@ table empty).
 Tested: cage starts with WLR_RENDERER=vulkan; RetroArch (now using its
 linear streamed-texture path) shows the game correctly.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: Claude Opus 5.5
+Signed-off-by: leow149 <leow149@lucidmail.xyz>
 ---
+ src/imagination/vulkan/pvr_formats.c | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/src/imagination/vulkan/pvr_formats.c b/src/imagination/vulkan/pvr_formats.c
+index 770e573..55997db 100644
 --- a/src/imagination/vulkan/pvr_formats.c
 +++ b/src/imagination/vulkan/pvr_formats.c
-@@ -290,7 +290,15 @@
+@@ -290,7 +290,15 @@ pvr_get_image_format_features2(struct pvr_physical_device *pdevice,
           if (!vk_format_is_int(vk_format) &&
               !vk_format_is_depth_or_stencil(vk_format) &&
               first_component_size < 32) {
