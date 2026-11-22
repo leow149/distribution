@@ -89,6 +89,14 @@ EOF
     sed -i "s#system.loglevel=none#system.loglevel=verbose#g" ${INSTALL}/usr/config/system/configs/system.cfg
   fi
 
+  ### A133: render DraStic's 3D on its own thread. The emulation thread
+  ### takes most of a Cortex-A53 core; with threaded 3D, NSMB draws 91% of
+  ### its frames (auto frameskip) instead of 62-80%.
+  if [ "${DEVICE}" = "A133" ]
+  then
+    echo "nds.threaded_3d=1" >> ${INSTALL}/usr/config/system/configs/system.cfg
+  fi
+
   ### Disable automount on AMD64
   if [ "${DEVICE}" = "AMD64" ]
   then
