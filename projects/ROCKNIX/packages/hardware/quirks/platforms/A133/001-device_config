@@ -3,5 +3,8 @@
 # Copyright (C) 2026-present ROCKNIX (https://github.com/ROCKNIX)
 
 cat <<EOF >/storage/.config/profile.d/001-device_config
+# The display can't rotate at scanout, so a rotated sway output costs a full GPU
+# copy per frame. RetroArch rotates in its output pass instead (runemu.sh).
+DEVICE_APP_ROTATION="true"
 DEVICE_TEMP_SENSOR="/sys/devices/virtual/thermal/thermal_zone0/temp"
 EOF

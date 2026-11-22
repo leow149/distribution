@@ -10,5 +10,6 @@ ES_MODE=$(cat /sys/class/drm/card*-"${WLR_CON}"/modes 2>/dev/null | head -n1)
 prerotate_env "${WLR_CON_TRANSFORM}" "${ES_MODE%%x*}"
 
 scanout_reset_stale
+app_rotation_reset_stale
 
 emulationstation --log-path /var/log --no-splash

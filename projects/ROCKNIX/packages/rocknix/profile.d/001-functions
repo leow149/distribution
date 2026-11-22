@@ -245,6 +245,35 @@ function prerotate_env() {
   return 0
 }
 
+# App-side rotation: where the display can't rotate at scanout, sway rotates
+# every frame with a GPU copy. An app that can rotate its own output instead
+# runs with the output set to normal, which sway then scans out directly.
+APP_ROTATION_FILE=/run/rocknix/app-rotation
+
+# app_rotation_start <output> <transform>: set the output to normal until
+# app_rotation_reset. Fails, leaving nothing to reset, if sway refuses.
+function app_rotation_start() {
+  mkdir -p "${APP_ROTATION_FILE%/*}"
+  echo "${1} ${2} $$" > "${APP_ROTATION_FILE}"
+  swaymsg output "${1}" transform normal >/dev/null 2>&1 && return 0
+  rm -f "${APP_ROTATION_FILE}"
+  return 1
+}
+
+function app_rotation_reset() {
+  local out transform pid
+  read -r out transform pid 2>/dev/null < "${APP_ROTATION_FILE}" || return 0
+  swaymsg output "${out}" transform "${transform}" >/dev/null 2>&1
+  rm -f "${APP_ROTATION_FILE}"
+}
+
+# Restore the rotation if the runemu that set it is gone (killed before its reset)
+function app_rotation_reset_stale() {
+  local out transform pid
+  read -r out transform pid 2>/dev/null < "${APP_ROTATION_FILE}" || return 0
+  grep -qa runemu "/proc/${pid}/cmdline" 2>/dev/null || app_rotation_reset
+}
+
 SCANOUT_HINT_FILE=/run/rocknix/fullscreen-scale-hint
 SCANOUT_SCALED_FILE=/run/rocknix/scanout-scaled-outputs
 SCANOUT_OWNER_FILE=/run/rocknix/scanout-owner
