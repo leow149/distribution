@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: leow149 <leow149@lucidmail.xyz>
+Date: Sun, 22 Nov 2026 07:00:00 +0100
+Subject: [PATCH] MediaEngine: Return AVERROR_EOF when the stream buffer is empty
+
+FFmpeg used to take a read_packet callback returning 0 as end of file.
+Newer FFmpeg (here 9.0) does not: fill_buffer() leaves eof_reached
+clear, so the MPEG-PS demuxer keeps polling avio_r8() for a start code
+forever once the game's ring buffer runs dry. With the system FFmpeg,
+Need for Speed Most Wanted 5-1-0 hangs (100% CPU, no frames) in
+av_read_frame() from MediaEngine::stepVideo() after its intro movie.
+
+Return AVERROR_EOF like the VideoPlayer read callback does, which is
+what the bundled FFmpeg made of 0.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: leow149 <leow149@lucidmail.xyz>
+---
+ Core/HW/MediaEngine.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/Core/HW/MediaEngine.cpp b/Core/HW/MediaEngine.cpp
+--- a/Core/HW/MediaEngine.cpp
++++ b/Core/HW/MediaEngine.cpp
+@@ -232,6 +232,10 @@ int MediaEngine::MpegReadbuffer(void *opaque, uint8_t *buf, int buf_size) {
+ 		if (size > 0)
+ 			mpeg->m_decodingsize = size;
+ 	}
++#ifdef USE_FFMPEG
++	if (size <= 0)
++		return AVERROR_EOF;
++#endif
+ 	return size;
+ }
+ 
