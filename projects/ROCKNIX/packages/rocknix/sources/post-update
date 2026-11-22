@@ -107,6 +107,16 @@ then
   cd -
 fi
 
+### The PPSSPP libretro core loads its assets (PPGe font atlas, VFPU tables, ...)
+### from <system dir>/PPSSPP: without them, game dialogs (PPGe) draw no text
+### and the VFPU lookup tables fail to load. Share the standalone copy unless
+### the user has provided their own.
+if [ -d "/storage/.config/ppsspp/assets" ] && [ ! -e "/storage/roms/bios/PPSSPP" ] && [ ! -L "/storage/roms/bios/PPSSPP" ]
+then
+  mkdir -p /storage/roms/bios
+  ln -s /storage/.config/ppsspp/assets /storage/roms/bios/PPSSPP
+fi
+
 ### Add items below this line that are safe to remove after a period of time.
 ################################################################################
 
