@@ -1,0 +1,119 @@
+From: leow149 <leow149@lucidmail.xyz>
+Subject: [PATCH] GLideN64: only emit the alpha test and coverage discards when needed
+
+Every combiner shader contained the alpha test and coverage x alpha
+discards, gated only by uniforms. A fragment shader that can discard
+is a punch-through object on tile-based deferred renderers (PowerVR),
+which stalls hidden surface removal for everything drawn after it, so
+all N64 geometry was shaded as if alpha tested, overdraw included.
+
+Add a combiner key bit that is set when the alpha compare threshold or
+coverage x alpha is enabled, and only emit the discards for such keys.
+The uniforms keep their meaning, so shaders without the code are used
+exactly when the uniforms would have disabled it.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: leow149 <leow149@lucidmail.xyz>
+---
+--- a/GLideN64/src/CombinerKey.cpp	2026-11-22 03:46:46.755089304 +0100
++++ b/GLideN64/src/CombinerKey.cpp	2026-11-22 03:47:00.137273996 +0100
+@@ -16,6 +16,7 @@
+ 	// [3 - 3] bi_lerp1
+ 	// [4 - 4] bi_lerp0
+ 	// [5 - 5] is HWL supported
++	// [6 - 6] alpha test or coverage x alpha may discard fragments
+ 	u32 flags = CombinerInfo::get().isRectMode() ? 1U : 0U;
+ 	const u32 cycleType = gDP.otherMode.cycleType;
+ 	const u32 bilerp = (gDP.otherMode.h >> 10) & 3;
+@@ -23,6 +24,12 @@
+ 	flags |= (cycleType << 1);
+ 	flags |= (bilerp << 3);
+ 	flags |= (isHWLSupported << 5);
++	// Fragment shaders that can discard defeat hidden surface removal on
++	// tile-based deferred renderers (PowerVR punch-through), so only
++	// combiners that may actually discard get the discard code.
++	const bool needsDiscard = cycleType != G_CYC_FILL &&
++		((gDP.otherMode.alphaCompare & G_AC_THRESHOLD) != 0 || gDP.otherMode.cvgXAlpha != 0);
++	flags |= (static_cast<u32>(needsDiscard) << 6);
+ 
+ 	m_key.muxs0 |= (flags << 24);
+ }
+@@ -67,6 +74,11 @@
+ 	return ((m_key.muxs0 >> 24) & 1) != 0;
+ }
+ 
++bool CombinerKey::needsDiscard() const
++{
++	return ((m_key.muxs0 >> 30) & 1) != 0;
++}
++
+ bool CombinerKey::isHWLSupported() const
+ {
+ 	return ((m_key.muxs0 >> 29) & 1) != 0;
+--- a/GLideN64/src/CombinerKey.h	2026-11-22 03:46:46.775451673 +0100
++++ b/GLideN64/src/CombinerKey.h	2026-11-22 03:47:00.136925646 +0100
+@@ -20,6 +20,8 @@
+ 
+ 	bool isHWLSupported() const;
+ 
++	bool needsDiscard() const;
++
+ 	u32 getCycleType() const;
+ 
+ 	u32 getBilerp() const;
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp	2026-11-22 03:46:46.795528336 +0100
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp	2026-11-22 03:47:00.138254656 +0100
+@@ -12,6 +12,7 @@
+ namespace glsl {
+ 
+ u32 CombinerProgramBuilder::s_cycleType = G_CYC_1CYCLE;
++bool CombinerProgramBuilder::s_needsDiscard = true;
+ TextureConvert CombinerProgramBuilder::s_textureConvert;
+ 
+ /*---------------_compileCombiner-------------*/
+@@ -265,7 +266,7 @@
+ 	else if (combinedAlphaABD(combine))
+ 		_writeSignExtendAlphaABD(ssShader);
+ 
+-	if (CombinerProgramBuilder::s_cycleType < G_CYC_FILL)
++	if (CombinerProgramBuilder::s_cycleType < G_CYC_FILL && CombinerProgramBuilder::s_needsDiscard)
+ 		_writeAlphaTest(ssShader);
+ 
+ 	ssShader << "  color1 = ";
+@@ -287,7 +288,8 @@
+ 		else
+ 			ssShader << "  alpha2 = alpha1;" << std::endl;
+ 
+-		ssShader << "  if (uCvgXAlpha != 0 && alpha2 < 0.125) discard;" << std::endl;
++		if (CombinerProgramBuilder::s_needsDiscard)
++			ssShader << "  if (uCvgXAlpha != 0 && alpha2 < 0.125) discard;" << std::endl;
+ 
+ 		if (_color.numStages == 2) {
+ 			ssShader << "  color2 = ";
+@@ -300,7 +302,7 @@
+ 		ssShader << "  lowp vec4 cmbRes = vec4(color2, alpha2);" << std::endl;
+ 	}
+ 	else {
+-		if (CombinerProgramBuilder::s_cycleType < G_CYC_FILL)
++		if (CombinerProgramBuilder::s_cycleType < G_CYC_FILL && CombinerProgramBuilder::s_needsDiscard)
+ 			ssShader << "  if (uCvgXAlpha != 0 && alpha1 < 0.125) discard;" << std::endl;
+ 		ssShader << "  lowp vec4 cmbRes = vec4(color1, alpha1);" << std::endl;
+ 	}
+@@ -347,6 +349,7 @@
+ 																		const CombinerKey & _key)
+ {
+ 	CombinerProgramBuilder::s_cycleType = _key.getCycleType();
++	CombinerProgramBuilder::s_needsDiscard = _key.needsDiscard();
+ 	CombinerProgramBuilder::s_textureConvert.setMode(_key.getBilerp());
+ 
+ 	std::string strCombiner;
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h	2026-11-22 03:46:46.816294020 +0100
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h	2026-11-22 03:47:00.137421893 +0100
+@@ -65,6 +65,7 @@
+ 	virtual bool isObsolete() const = 0;
+ 
+ 	static u32 s_cycleType;
++	static bool s_needsDiscard;
+ 	static TextureConvert s_textureConvert;
+ 
+ protected:

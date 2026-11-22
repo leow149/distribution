@@ -9,6 +9,7 @@ PKG_SITE="https://github.com/libretro/mupen64plus-libretro-nx"
 PKG_URL="${PKG_SITE}/archive/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain retroarch nasm:host"
 PKG_LONGDESC="mupen64plus NX"
+PKG_PATCH_DIRS+=" ${DEVICE}"
 PKG_BUILD_FLAGS="-lto"
 
 if [ "${OPENGL_SUPPORT}" = "yes" ] && [ ! "${PREFER_GLES}" = "yes" ]; then
