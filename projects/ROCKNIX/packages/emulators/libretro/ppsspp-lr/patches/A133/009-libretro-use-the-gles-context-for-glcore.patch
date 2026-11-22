@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: leow149 <leow149@lucidmail.xyz>
+Date: Sun, 22 Nov 2026 08:45:00 +0100
+Subject: [PATCH] libretro: Use the GL context when the frontend prefers GL core
+
+In USING_GLES2 builds the GL core context is compiled out, and the GL
+context only accepted OPENGL/OPENGLES3. With RetroArch's glcore driver
+(preferred context OPENGL_CORE) the core therefore skipped GL, failed
+Vulkan and fell back to the software renderer: about 22 fps in a race
+in Need for Speed Most Wanted 5-1-0, with dialog text drawn as solid
+blocks. Accept OPENGL_CORE for the GLES context in those builds; the
+frontend's GL driver runs it (RetroArch reports "OpenGL driver forced").
+
+---
+--- a/libretro/LibretroGraphicsContext.cpp
++++ b/libretro/LibretroGraphicsContext.cpp
+@@ -112,7 +112,13 @@
+ 	}
+ #endif
+ 
+-	if (preferred == RETRO_HW_CONTEXT_DUMMY || preferred == RETRO_HW_CONTEXT_OPENGL || preferred == RETRO_HW_CONTEXT_OPENGLES3) {
++	bool glPreferred = preferred == RETRO_HW_CONTEXT_DUMMY || preferred == RETRO_HW_CONTEXT_OPENGL || preferred == RETRO_HW_CONTEXT_OPENGLES3;
++#ifdef USING_GLES2
++	// GLES builds have no core-profile context, but the frontend's GL
++	// driver can still run the GLES one.
++	glPreferred = glPreferred || preferred == RETRO_HW_CONTEXT_OPENGL_CORE;
++#endif
++	if (glPreferred) {
+ 		ctx = new LibretroGLContext();
+ 
+ 		if (ctx->Init()) {
