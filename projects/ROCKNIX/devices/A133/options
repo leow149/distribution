@@ -93,3 +93,6 @@
 
   # Transparent Huge Pages compaction
     THP_DEFRAG="defer"
+
+  # The gamepad has its own driver in the kernel patches
+    ROCKNIX_JOYPAD="no"
