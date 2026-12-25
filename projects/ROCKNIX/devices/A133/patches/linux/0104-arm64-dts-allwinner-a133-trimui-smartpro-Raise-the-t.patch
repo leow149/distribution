@@ -1,7 +1,7 @@
 From d9c5fc98b85a7747dbe18c1c409299fe00ef39c5 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 13:37:37 +0100
-Subject: [PATCH 104/104] arm64: dts: allwinner: a133: trimui-smartpro: Raise
+Subject: [PATCH 104/107] arm64: dts: allwinner: a133: trimui-smartpro: Raise
  the thermal limits
 
 The A133 datasheet recommends a junction temperature of up to 110 degrees, with

@@ -1,7 +1,7 @@
 From d9090f81f6d4fffaba471fb93d4819657b7d441a Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 13:22:20 +0100
-Subject: [PATCH 103/104] arm64: dts: allwinner: a133: trimui-smartpro: Fix the
+Subject: [PATCH 103/107] arm64: dts: allwinner: a133: trimui-smartpro: Fix the
  CPU supply
 
 The CPU is supplied by a TCS4838 at address 0x41 of the PMIC bus, not by DCDC1

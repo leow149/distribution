@@ -1,7 +1,7 @@
 From 265cc2a8ad305e12fc7b5ca55a8f6a5d2c847517 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 12:30:59 +0100
-Subject: [PATCH 102/104] cpufreq: sun50i: Add the A133P frequencies
+Subject: [PATCH 102/107] cpufreq: sun50i: Add the A133P frequencies
 
 The A133P is a faster variant of the A133. It has its own OPP table in the
 vendor BSP, while the A133 stops at 1464 MHz. The BSP picks this table when the
