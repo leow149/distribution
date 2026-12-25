@@ -863,6 +863,20 @@ function set_analogsupport() {
     esac
 }
 
+function set_dualanalog() {
+    # PCSX ReARMed defaults to the original pad, which has no sticks. RetroArch only
+    # takes the controller type from a remap file, so create one if there is none yet.
+    if [ "${CORE}" = "pcsx_rearmed" ] && [ "${DEVICE_DUAL_ANALOG}" = "true" ]
+    then
+        local PCSXREMAP="/storage/remappings/PCSX-ReARMed/PCSX-ReARMed.rmp"
+        if [ ! -e "${PCSXREMAP}" ]
+        then
+            mkdir -p "${PCSXREMAP%/*}"
+            echo 'input_libretro_device_p1 = "517"' >"${PCSXREMAP}"
+        fi
+    fi
+}
+
 function set_tatemode() {
     log "Setup tate mode..."
     if [ "${CORE}" = "mame2003_plus" ]
@@ -1336,6 +1350,7 @@ set_runahead &
 set_latency &
 set_audiolatency &
 set_analogsupport &
+set_dualanalog &
 set_tatemode &
 set_n64opts &
 set_saturnopts &
