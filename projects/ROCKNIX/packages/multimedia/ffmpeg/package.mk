@@ -49,7 +49,7 @@ if [ "${V4L2_SUPPORT}" = "yes" ]; then
   PKG_FFMPEG_V4L2="--enable-v4l2_m2m --enable-libdrm"
 
   case ${DEVICE} in
-    PC|RK*|S922X)
+    A133|PC|RK*|S922X)
       PKG_V4L2_REQUEST="yes"
     ;;
     *)
