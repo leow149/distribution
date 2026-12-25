@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Sun, 22 Nov 2026 12:00:00 +0100
-Subject: [PATCH 21/23] pvr, pco: Hoist constant-offset UBO loads into shared
+Subject: [PATCH] pvr, pco: Hoist constant-offset UBO loads into shared
  registers
 
 Every UBO load was a per-pixel (or per-vertex) memory load with its own
@@ -50,7 +50,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  8 files changed, 346 insertions(+), 3 deletions(-)
 
 diff --git a/src/imagination/common/pvr_limits.h b/src/imagination/common/pvr_limits.h
-index c816455..1409604 100644
+index c81645562a18..140960428831 100644
 --- a/src/imagination/common/pvr_limits.h
 +++ b/src/imagination/common/pvr_limits.h
 @@ -90,6 +90,13 @@
@@ -68,7 +68,7 @@ index c816455..1409604 100644
  
  /* We need one RenderTarget per supported MSAA mode as each render target
 diff --git a/src/imagination/pco/pco_data.h b/src/imagination/pco/pco_data.h
-index 74a54f8..53b7c59 100644
+index 74a54f81a702..53b7c596fe11 100644
 --- a/src/imagination/pco/pco_data.h
 +++ b/src/imagination/pco/pco_data.h
 @@ -180,6 +180,19 @@ typedef struct _pco_binding_data {
@@ -92,7 +92,7 @@ index 74a54f8..53b7c59 100644
  
  /** PCO descriptor set data. */
 diff --git a/src/imagination/pco/pco_nir.c b/src/imagination/pco/pco_nir.c
-index 8e46c98..48071eb 100644
+index 8e46c9851d6e..48071ebe85e9 100644
 --- a/src/imagination/pco/pco_nir.c
 +++ b/src/imagination/pco/pco_nir.c
 @@ -910,6 +910,185 @@ bool pco_nir_ubo_load_const_offset(const nir_intrinsic_instr *intr,
@@ -295,7 +295,7 @@ index 8e46c98..48071eb 100644
        NIR_PASS(_,
                 nir,
 diff --git a/src/imagination/pco/pco_trans_nir.c b/src/imagination/pco/pco_trans_nir.c
-index 931fc7a..6ee0bf7 100644
+index 931fc7acbf12..6ee0bf7784ba 100644
 --- a/src/imagination/pco/pco_trans_nir.c
 +++ b/src/imagination/pco/pco_trans_nir.c
 @@ -2755,6 +2755,24 @@ static pco_instr *trans_intr(trans_ctx *tctx, nir_intrinsic_instr *intr)
@@ -324,7 +324,7 @@ index 931fc7a..6ee0bf7 100644
     case nir_intrinsic_load_ssbo:
        instr = trans_load_buffer(tctx, intr, dest, src[0], src[1]);
 diff --git a/src/imagination/vulkan/pds/pvr_pipeline_pds.c b/src/imagination/vulkan/pds/pvr_pipeline_pds.c
-index 0b58cba..f3d2978 100644
+index 0b58cbab52d2..f3d297836c1c 100644
 --- a/src/imagination/vulkan/pds/pvr_pipeline_pds.c
 +++ b/src/imagination/vulkan/pds/pvr_pipeline_pds.c
 @@ -1606,6 +1606,7 @@ void pvr_pds_generate_descriptor_upload_program(
@@ -351,7 +351,7 @@ index 0b58cba..f3d2978 100644
              break;
           }
 diff --git a/src/imagination/vulkan/pvr_arch_cmd_buffer.c b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
-index 4a9a05d..f1375c3 100644
+index 4a9a05dda988..f1375c315446 100644
 --- a/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 +++ b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 @@ -5892,6 +5892,47 @@ static VkResult pvr_setup_descriptor_mappings(
@@ -403,7 +403,7 @@ index 4a9a05d..f1375c3 100644
              unsigned desc_set = special_buff_entry->data;
              const struct pvr_descriptor_set *descriptor_set;
 diff --git a/src/imagination/vulkan/pvr_arch_pipeline.c b/src/imagination/vulkan/pvr_arch_pipeline.c
-index 5a42118..4e31077 100644
+index 5a4211837657..4e310772550e 100644
 --- a/src/imagination/vulkan/pvr_arch_pipeline.c
 +++ b/src/imagination/vulkan/pvr_arch_pipeline.c
 @@ -544,6 +544,31 @@ static VkResult pvr_pds_descriptor_program_create_and_upload(
@@ -494,7 +494,7 @@ index 5a42118..4e31077 100644
  
  static void
 diff --git a/src/imagination/vulkan/pvr_device.c b/src/imagination/vulkan/pvr_device.c
-index a761607..238abe2 100644
+index a76160719f02..238abe2dc394 100644
 --- a/src/imagination/vulkan/pvr_device.c
 +++ b/src/imagination/vulkan/pvr_device.c
 @@ -1302,9 +1302,20 @@ void pvr_GetBufferMemoryRequirements2(

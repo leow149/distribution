@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 9 Nov 2026 07:24:39 +0100
-Subject: [PATCH 17/23] pvr: Support the v1 simple internal parameter format in
- the transfer queue
+Subject: [PATCH] pvr: Support the v1 simple internal parameter format in the
+ transfer queue
 
 Clip blits (custom-mapping multi-pass copies, e.g. buffer->image uploads
 of 3x1/159x1/17x13 into twiddled images, depth/stencil aspect copies,
@@ -41,7 +41,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  2 files changed, 152 insertions(+), 7 deletions(-)
 
 diff --git a/src/imagination/csbgen/rogue/ipf.xml b/src/imagination/csbgen/rogue/ipf.xml
-index 1c55ae9..df3606f 100644
+index 1c55ae96a8fa..df3606fad273 100644
 --- a/src/imagination/csbgen/rogue/ipf.xml
 +++ b/src/imagination/csbgen/rogue/ipf.xml
 @@ -147,6 +147,44 @@ SOFTWARE.
@@ -90,7 +90,7 @@ index 1c55ae9..df3606f 100644
      <doc>Labelling of fields within Scissor Word 0.</doc>
      <field name="scw0_xmin" start="16" end="31" type="uint">
 diff --git a/src/imagination/vulkan/pvr_arch_job_transfer.c b/src/imagination/vulkan/pvr_arch_job_transfer.c
-index df05efe..e786ac4 100644
+index df05efe7e2e5..e786ac403135 100644
 --- a/src/imagination/vulkan/pvr_arch_job_transfer.c
 +++ b/src/imagination/vulkan/pvr_arch_job_transfer.c
 @@ -28,6 +28,7 @@

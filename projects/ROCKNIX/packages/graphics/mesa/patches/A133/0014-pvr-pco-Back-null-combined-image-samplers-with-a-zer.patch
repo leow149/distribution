@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 9 Nov 2026 07:24:38 +0100
-Subject: [PATCH 14/23] pvr, pco: Back null combined image samplers with a zero
+Subject: [PATCH] pvr, pco: Back null combined image samplers with a zero
  texture
 
 With nullDescriptor every texture sample had a null descriptor check:
@@ -30,7 +30,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  6 files changed, 130 insertions(+), 2 deletions(-)
 
 diff --git a/src/imagination/pco/pco_data.h b/src/imagination/pco/pco_data.h
-index ab4129b..fb57374 100644
+index ab4129b6a9eb..fb57374a2a8a 100644
 --- a/src/imagination/pco/pco_data.h
 +++ b/src/imagination/pco/pco_data.h
 @@ -152,7 +152,8 @@ enum pco_image_meta {
@@ -44,7 +44,7 @@ index ab4129b..fb57374 100644
     PCO_SAMPLER_META_RSVD2,
  
 diff --git a/src/imagination/pco/pco_nir_lower_null_descriptors.c b/src/imagination/pco/pco_nir_lower_null_descriptors.c
-index 0456730..8a8229a 100644
+index 045673076558..8a8229a05fe4 100644
 --- a/src/imagination/pco/pco_nir_lower_null_descriptors.c
 +++ b/src/imagination/pco/pco_nir_lower_null_descriptors.c
 @@ -11,6 +11,44 @@
@@ -103,7 +103,7 @@ index 0456730..8a8229a 100644
        return nir_is_null_descriptor(b, deref_def);
     }
 diff --git a/src/imagination/pco/pco_trans_nir.c b/src/imagination/pco/pco_trans_nir.c
-index e78c438..931fc7a 100644
+index e78c438c8f9c..931fc7acbf12 100644
 --- a/src/imagination/pco/pco_trans_nir.c
 +++ b/src/imagination/pco/pco_trans_nir.c
 @@ -2474,6 +2474,37 @@ static pco_instr *trans_is_null_desc(trans_ctx *tctx,
@@ -145,7 +145,7 @@ index e78c438..931fc7a 100644
     for (unsigned u = 0; u < num_dwords; ++u) {
        pco_ref dword_is_zero =
 diff --git a/src/imagination/vulkan/pvr_arch_descriptor_set.c b/src/imagination/vulkan/pvr_arch_descriptor_set.c
-index e906216..9cf4038 100644
+index e90621684fab..9cf40386321e 100644
 --- a/src/imagination/vulkan/pvr_arch_descriptor_set.c
 +++ b/src/imagination/vulkan/pvr_arch_descriptor_set.c
 @@ -116,6 +116,22 @@ write_sampler(const struct pvr_descriptor_set *set,
@@ -195,7 +195,7 @@ index e906216..9cf4038 100644
        image_sampler_desc.image =
           image_view->image_state[PVR_TEXTURE_STATE_SAMPLE];
 diff --git a/src/imagination/vulkan/pvr_arch_device.c b/src/imagination/vulkan/pvr_arch_device.c
-index e6aabb1..741b5d4 100644
+index e6aabb1e5c3b..741b5d4c1c5d 100644
 --- a/src/imagination/vulkan/pvr_arch_device.c
 +++ b/src/imagination/vulkan/pvr_arch_device.c
 @@ -726,6 +726,27 @@ static VkResult pvr_init_null_pages(struct pvr_device *device)
@@ -227,7 +227,7 @@ index e6aabb1..741b5d4 100644
  
  err_free_zero_buffer:
 diff --git a/src/imagination/vulkan/pvr_device.h b/src/imagination/vulkan/pvr_device.h
-index 4f1453b..8ab6351 100644
+index 4f1453b0747f..8ab63512233e 100644
 --- a/src/imagination/vulkan/pvr_device.h
 +++ b/src/imagination/vulkan/pvr_device.h
 @@ -170,6 +170,10 @@ struct pvr_device {

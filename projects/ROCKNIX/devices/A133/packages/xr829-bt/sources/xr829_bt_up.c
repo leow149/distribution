@@ -2,7 +2,8 @@
 /*
  * xr829_bt_up - XR829 Bluetooth firmware uploader and H4 attach (userspace).
  *
- * Protocol: the "xradio" type of the vendor rtk_hciattach.
+ * Protocol: docs/bluetooth-xr829-protocol.md (from the vendor rtk_hciattach
+ * "xradio" type).
  *
  *   xr829_bt_up [-d /dev/ttyS1] [-f fw.bin] [-a aa:bb:cc:dd:ee:ff] [-p] [-q]
  *               [-g chiplabel:line | -g none] [-n] [-k rfkill-name] [-F 1]

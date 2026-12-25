@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 2 Nov 2026 09:53:12 +0100
-Subject: [PATCH 06/23] pvr: Cache the load op programs of dynamic renders
+Subject: [PATCH] pvr: Cache the load op programs of dynamic renders
 
 The load op programs of a dynamic render were generated (a USC compile
 and two PDS programs, uploaded) for every vkCmdBeginRendering(). Take
@@ -24,7 +24,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  5 files changed, 177 insertions(+), 12 deletions(-)
 
 diff --git a/src/imagination/vulkan/pvr_arch_cmd_buffer.c b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
-index a029859..e15e3a1 100644
+index a029859e4a9f..e15e3a1e28ea 100644
 --- a/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 +++ b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 @@ -109,7 +109,7 @@ struct pvr_compute_kernel_info {
@@ -55,7 +55,7 @@ index a029859..e15e3a1 100644
                                  struct pvr_dynamic_render_info *dr_info)
  {
 diff --git a/src/imagination/vulkan/pvr_arch_mrt.c b/src/imagination/vulkan/pvr_arch_mrt.c
-index bd59ccd..4811368 100644
+index bd59ccd64c5f..4811368a2da8 100644
 --- a/src/imagination/vulkan/pvr_arch_mrt.c
 +++ b/src/imagination/vulkan/pvr_arch_mrt.c
 @@ -296,6 +296,133 @@ pvr_rendering_info_needs_load(const struct pvr_dynamic_render_info *dr_info)
@@ -242,7 +242,7 @@ index bd59ccd..4811368 100644
  
     vk_free2(&device->vk.alloc, alloc, state);
 diff --git a/src/imagination/vulkan/pvr_device.c b/src/imagination/vulkan/pvr_device.c
-index fed4787..d17fe23 100644
+index fed478758faf..d17fe234ae2e 100644
 --- a/src/imagination/vulkan/pvr_device.c
 +++ b/src/imagination/vulkan/pvr_device.c
 @@ -1028,15 +1028,34 @@ err_free:
@@ -281,7 +281,7 @@ index fed4787..d17fe23 100644
  }
  
 diff --git a/src/imagination/vulkan/pvr_device.h b/src/imagination/vulkan/pvr_device.h
-index 068bdb7..4e5c4ee 100644
+index 068bdb70e01e..4e5c4ee07e1e 100644
 --- a/src/imagination/vulkan/pvr_device.h
 +++ b/src/imagination/vulkan/pvr_device.h
 @@ -151,6 +151,7 @@ struct pvr_device {
@@ -311,7 +311,7 @@ index 068bdb7..4e5c4ee 100644
  void pvr_device_caches_finish(struct pvr_device *device);
  void pvr_device_cache_finish(struct pvr_device *device,
 diff --git a/src/imagination/vulkan/pvr_mrt.h b/src/imagination/vulkan/pvr_mrt.h
-index 249a913..707110b 100644
+index 249a913f770a..707110b12710 100644
 --- a/src/imagination/vulkan/pvr_mrt.h
 +++ b/src/imagination/vulkan/pvr_mrt.h
 @@ -104,6 +104,11 @@ struct usc_mrt_setup {

@@ -1,4 +1,4 @@
-From c396587e6ec3984307d9e6312cd0c059d2247b8e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 14:42:07 +0100
 Subject: [PATCH] arm64: dts: allwinner: a133-trimui-smartpro: Sample the Wi-Fi
@@ -9,7 +9,7 @@ Subject: [PATCH] arm64: dts: allwinner: a133-trimui-smartpro: Sample the Wi-Fi
  1 file changed, 8 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
-index 7c41757a2..df5f73a62 100644
+index 7c41757a236c..df5f73a6221f 100644
 --- a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
 +++ b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
 @@ -715,6 +715,14 @@ &rtc {
@@ -27,6 +27,3 @@ index 7c41757a2..df5f73a62 100644
  &uart0 {
  	pinctrl-names = "default";
  	pinctrl-0 = <&uart0_pb_pins>;
--- 
-2.98.0
-

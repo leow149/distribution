@@ -1,4 +1,4 @@
-From f9effaa5cf4ce3f93ce828c0d44ea8506e20ac39 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 14:24:40 +0100
 Subject: [PATCH] arm64: dts: allwinner: a133: trimui-smartpro: Use the stock
@@ -12,7 +12,7 @@ compared to 1 V.
  1 file changed, 5 insertions(+), 3 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
-index 192eaf704..7c41757a2 100644
+index 192eaf7046c3..7c41757a236c 100644
 --- a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
 +++ b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
 @@ -602,15 +602,17 @@ reg_boost: boost {

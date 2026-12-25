@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Sat, 21 Nov 2026 18:00:00 +0100
-Subject: [PATCH 20/23] pvr: Reuse a larger SPM scratch buffer
+Subject: [PATCH] pvr: Reuse a larger SPM scratch buffer
 
 The SPM scratch buffer store only reused its buffer for a render of
 exactly the same size. An application that alternates between render
@@ -21,7 +21,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/src/imagination/vulkan/pvr_spm.c b/src/imagination/vulkan/pvr_spm.c
-index d704e83..a12310c 100644
+index d704e83f1f92..a12310c1e29d 100644
 --- a/src/imagination/vulkan/pvr_spm.c
 +++ b/src/imagination/vulkan/pvr_spm.c
 @@ -184,7 +184,7 @@ VkResult pvr_spm_scratch_buffer_get_buffer(

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 9 Nov 2026 07:24:38 +0100
-Subject: [PATCH 16/23] pvr: Hide VK_EXT_color_write_enable on the GE8300
+Subject: [PATCH] pvr: Hide VK_EXT_color_write_enable on the GE8300
  (device-local workaround)
 
 Device-local workaround, keyed on the GE8300 BVNC (22.102.54.38); not
@@ -23,7 +23,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  1 file changed, 16 insertions(+), 2 deletions(-)
 
 diff --git a/src/imagination/vulkan/pvr_physical_device.c b/src/imagination/vulkan/pvr_physical_device.c
-index fe45227..f87f6cd 100644
+index fe45227893c3..f87f6cda2ee4 100644
 --- a/src/imagination/vulkan/pvr_physical_device.c
 +++ b/src/imagination/vulkan/pvr_physical_device.c
 @@ -241,6 +241,18 @@ static void pvr_physical_device_get_supported_extensions(

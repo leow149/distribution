@@ -1,4 +1,4 @@
-From f1b885d3a6326e0e18892c7c8bc426ba732107f6 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Sun, 22 Nov 2026 23:25:49 +0100
 Subject: [PATCH] pvr: Cast pointers to uintptr_t before widening them for the
@@ -24,7 +24,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  4 files changed, 15 insertions(+), 15 deletions(-)
 
 diff --git a/src/imagination/vulkan/winsys/powervr/pvr_drm.c b/src/imagination/vulkan/winsys/powervr/pvr_drm.c
-index c45a5385e62..4b1ab0c510e 100644
+index c45a5385e628..4b1ab0c510ec 100644
 --- a/src/imagination/vulkan/winsys/powervr/pvr_drm.c
 +++ b/src/imagination/vulkan/winsys/powervr/pvr_drm.c
 @@ -128,7 +128,7 @@ static VkResult pvr_drm_override_quirks(struct pvr_drm_winsys *drm_ws,
@@ -100,7 +100,7 @@ index c45a5385e62..4b1ab0c510e 100644
     VkResult result;
     int i = 0;
 diff --git a/src/imagination/vulkan/winsys/powervr/pvr_drm_job_compute.c b/src/imagination/vulkan/winsys/powervr/pvr_drm_job_compute.c
-index b25c66f28dc..937aa9d6a48 100644
+index b25c66f28dc2..937aa9d6a482 100644
 --- a/src/imagination/vulkan/winsys/powervr/pvr_drm_job_compute.c
 +++ b/src/imagination/vulkan/winsys/powervr/pvr_drm_job_compute.c
 @@ -90,7 +90,7 @@ VkResult pvr_drm_winsys_compute_ctx_create(
@@ -122,7 +122,7 @@ index b25c66f28dc..937aa9d6a48 100644
        /* bo_handles is unused and zeroed. */
        /* num_bo_handles is unused and zeroed. */
 diff --git a/src/imagination/vulkan/winsys/powervr/pvr_drm_job_render.c b/src/imagination/vulkan/winsys/powervr/pvr_drm_job_render.c
-index 321bdbcfb08..46cc7d623ae 100644
+index 321bdbcfb08f..46cc7d623ae6 100644
 --- a/src/imagination/vulkan/winsys/powervr/pvr_drm_job_render.c
 +++ b/src/imagination/vulkan/winsys/powervr/pvr_drm_job_render.c
 @@ -207,7 +207,7 @@ VkResult pvr_drm_winsys_render_ctx_create(
@@ -162,7 +162,7 @@ index 321bdbcfb08..46cc7d623ae 100644
           .context_handle = drm_ctx->handle,
           .flags = pvr_winsys_frag_flags_to_drm(&frag_state->flags),
 diff --git a/src/imagination/vulkan/winsys/powervr/pvr_drm_job_transfer.c b/src/imagination/vulkan/winsys/powervr/pvr_drm_job_transfer.c
-index 9ae0f64dade..f0141190862 100644
+index 9ae0f64dadee..f01411908621 100644
 --- a/src/imagination/vulkan/winsys/powervr/pvr_drm_job_transfer.c
 +++ b/src/imagination/vulkan/winsys/powervr/pvr_drm_job_transfer.c
 @@ -136,7 +136,7 @@ VkResult pvr_drm_winsys_transfer_submit(
@@ -174,6 +174,3 @@ index 9ae0f64dade..f0141190862 100644
        .cmd_stream_len = submit_info->cmds[0].fw_stream_len,
        .flags = pvr_winsys_transfer_flags_to_drm(&submit_info->cmds[0].flags),
        .context_handle = drm_ctx->handle,
--- 
-2.53.0
-

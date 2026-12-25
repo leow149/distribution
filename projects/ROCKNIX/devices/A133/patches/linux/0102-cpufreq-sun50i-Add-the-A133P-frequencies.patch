@@ -1,7 +1,7 @@
-From 265cc2a8ad305e12fc7b5ca55a8f6a5d2c847517 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 12:30:59 +0100
-Subject: [PATCH 102/107] cpufreq: sun50i: Add the A133P frequencies
+Subject: [PATCH] cpufreq: sun50i: Add the A133P frequencies
 
 The A133P is a faster variant of the A133. It has its own OPP table in the
 vendor BSP, while the A133 stops at 1464 MHz. The BSP picks this table when the
@@ -20,7 +20,7 @@ The TrimUI Smart Pro has the A133P: its vendor kernel logs "using table: c0".
  4 files changed, 106 insertions(+), 23 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a100-cpu-opp.dtsi b/arch/arm64/boot/dts/allwinner/sun50i-a100-cpu-opp.dtsi
-index c6a2efa03..b61d559f4 100644
+index c6a2efa037dc..b61d559f4e0f 100644
 --- a/arch/arm64/boot/dts/allwinner/sun50i-a100-cpu-opp.dtsi
 +++ b/arch/arm64/boot/dts/allwinner/sun50i-a100-cpu-opp.dtsi
 @@ -5,39 +5,47 @@
@@ -138,7 +138,7 @@ index c6a2efa03..b61d559f4 100644
  };
  
 diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a100.dtsi b/arch/arm64/boot/dts/allwinner/sun50i-a100.dtsi
-index fe14840bf..a20bc7326 100644
+index fe14840bf9de..a20bc7326745 100644
 --- a/arch/arm64/boot/dts/allwinner/sun50i-a100.dtsi
 +++ b/arch/arm64/boot/dts/allwinner/sun50i-a100.dtsi
 @@ -230,6 +230,10 @@ efuse@3006000 {
@@ -153,7 +153,7 @@ index fe14840bf..a20bc7326 100644
  				reg = <0x14 8>;
  			};
 diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
-index 0823d8597..74df8861c 100644
+index 0823d859736f..74df8861ce67 100644
 --- a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
 +++ b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
 @@ -596,7 +596,7 @@ reg_boost: boost {
@@ -166,7 +166,7 @@ index 0823d8597..74df8861c 100644
  			};
  			reg_dcdc2: dcdc2 {
 diff --git a/drivers/cpufreq/sun50i-cpufreq-nvmem.c b/drivers/cpufreq/sun50i-cpufreq-nvmem.c
-index 9261d148a..fc42422ac 100644
+index 9261d148a165..fc42422ac146 100644
 --- a/drivers/cpufreq/sun50i-cpufreq-nvmem.c
 +++ b/drivers/cpufreq/sun50i-cpufreq-nvmem.c
 @@ -24,11 +24,14 @@

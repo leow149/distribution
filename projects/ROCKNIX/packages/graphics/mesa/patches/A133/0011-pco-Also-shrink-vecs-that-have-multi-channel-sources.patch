@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 9 Nov 2026 07:24:38 +0100
-Subject: [PATCH 11/23] pco: Also shrink vecs that have multi-channel sources
+Subject: [PATCH] pco: Also shrink vecs that have multi-channel sources
 
 pco_shrink_vecs() skipped every vec with a collated (multi-channel)
 source. The data vector of a sample instruction is such a vec, and its
@@ -19,7 +19,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  1 file changed, 18 insertions(+), 17 deletions(-)
 
 diff --git a/src/imagination/pco/pco_opt.c b/src/imagination/pco/pco_opt.c
-index b9aedea..deac962 100644
+index b9aedeae1975..deac962de3cd 100644
 --- a/src/imagination/pco/pco_opt.c
 +++ b/src/imagination/pco/pco_opt.c
 @@ -679,16 +679,6 @@ bool pco_dce(pco_shader *shader)

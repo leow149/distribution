@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 2 Nov 2026 09:53:12 +0100
-Subject: [PATCH 08/23] pvr: Share the render targets of dynamic renders of the
- same size
+Subject: [PATCH] pvr: Share the render targets of dynamic renders of the same
+ size
 
 Every dynamic render created its own render targets, and with them new
 RT datasets (free lists, region headers, ...) once it was submitted.
@@ -34,7 +34,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  5 files changed, 138 insertions(+), 10 deletions(-)
 
 diff --git a/src/imagination/vulkan/pvr_arch_cmd_buffer.c b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
-index 91c466c..a52395b 100644
+index 91c466c01fbe..a52395b62c2f 100644
 --- a/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 +++ b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 @@ -5096,7 +5096,8 @@ void PVR_PER_ARCH(CmdBeginRendering)(VkCommandBuffer commandBuffer,
@@ -48,7 +48,7 @@ index 91c466c..a52395b 100644
        vk_command_buffer_set_error(&cmd_buffer->vk, result);
        goto err_cleanup_tile_buffers;
 diff --git a/src/imagination/vulkan/pvr_arch_framebuffer.c b/src/imagination/vulkan/pvr_arch_framebuffer.c
-index 22fdd71..baac049 100644
+index 22fdd71afe28..baac0493b939 100644
 --- a/src/imagination/vulkan/pvr_arch_framebuffer.c
 +++ b/src/imagination/vulkan/pvr_arch_framebuffer.c
 @@ -93,12 +93,68 @@ err_mutex_destroy:
@@ -177,7 +177,7 @@ index 22fdd71..baac049 100644
        goto err_free_framebuffer;
  
 diff --git a/src/imagination/vulkan/pvr_device.c b/src/imagination/vulkan/pvr_device.c
-index 72931f4..a761607 100644
+index 72931f46c709..a76160719f02 100644
 --- a/src/imagination/vulkan/pvr_device.c
 +++ b/src/imagination/vulkan/pvr_device.c
 @@ -1076,6 +1076,26 @@ uint32_t pvr_eot_cache_key(const struct pvr_eot_props *props,
@@ -244,7 +244,7 @@ index 72931f4..a761607 100644
  
  void pvr_GetBufferMemoryRequirements2(
 diff --git a/src/imagination/vulkan/pvr_device.h b/src/imagination/vulkan/pvr_device.h
-index 258cc78..4f1453b 100644
+index 258cc789bc90..4f1453b0747f 100644
 --- a/src/imagination/vulkan/pvr_device.h
 +++ b/src/imagination/vulkan/pvr_device.h
 @@ -155,6 +155,8 @@ struct pvr_device {
@@ -272,7 +272,7 @@ index 258cc78..4f1453b 100644
  struct pvr_eot_prog {
     struct pvr_suballoc_bo *usc_bo;
 diff --git a/src/imagination/vulkan/pvr_framebuffer.h b/src/imagination/vulkan/pvr_framebuffer.h
-index 8f89cc1..f5dd417 100644
+index 8f89cc197761..f5dd4177ac64 100644
 --- a/src/imagination/vulkan/pvr_framebuffer.h
 +++ b/src/imagination/vulkan/pvr_framebuffer.h
 @@ -48,6 +48,15 @@ struct pvr_render_state {

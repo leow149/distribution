@@ -1,7 +1,7 @@
-From af861d74a4a4c05e7a4aacec94720005d10ed959 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 16:33:28 +0100
-Subject: [PATCH 115/116] wifi: xradio: Optional GRO in the receive thread
+Subject: [PATCH] wifi: xradio: Optional GRO in the receive thread
 
 ---
  drivers/net/wireless/xradio/ap.c     |   2 +-
@@ -14,7 +14,7 @@ Subject: [PATCH 115/116] wifi: xradio: Optional GRO in the receive thread
  7 files changed, 118 insertions(+), 36 deletions(-)
 
 diff --git a/drivers/net/wireless/xradio/ap.c b/drivers/net/wireless/xradio/ap.c
-index b7e38ce87..870f53dae 100644
+index b7e38ce87bed..870f53dae4a9 100644
 --- a/drivers/net/wireless/xradio/ap.c
 +++ b/drivers/net/wireless/xradio/ap.c
 @@ -73,7 +73,7 @@ int xradio_sta_add(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
@@ -27,7 +27,7 @@ index b7e38ce87..870f53dae 100644
  
  #ifdef AP_AGGREGATE_FW_FIX
 diff --git a/drivers/net/wireless/xradio/bh.c b/drivers/net/wireless/xradio/bh.c
-index b9b1d7cd2..2651c693c 100644
+index b9b1d7cd2d60..2651c693c3cb 100644
 --- a/drivers/net/wireless/xradio/bh.c
 +++ b/drivers/net/wireless/xradio/bh.c
 @@ -38,6 +38,20 @@ static bool xradio_use_rx_thread;
@@ -227,7 +227,7 @@ index b9b1d7cd2..2651c693c 100644
  }
  
 diff --git a/drivers/net/wireless/xradio/bh.h b/drivers/net/wireless/xradio/bh.h
-index cdb7e682a..160706db5 100644
+index cdb7e682a0b3..160706db5839 100644
 --- a/drivers/net/wireless/xradio/bh.h
 +++ b/drivers/net/wireless/xradio/bh.h
 @@ -45,4 +45,6 @@ int xradio_realloc_resv_skb(struct xradio_common *hw_priv,
@@ -238,7 +238,7 @@ index cdb7e682a..160706db5 100644
 +
  #endif /* XRADIO_BH_H */
 diff --git a/drivers/net/wireless/xradio/rx.c b/drivers/net/wireless/xradio/rx.c
-index eaaa471cd..4ea69a89a 100644
+index eaaa471cd95c..4ea69a89aea5 100644
 --- a/drivers/net/wireless/xradio/rx.c
 +++ b/drivers/net/wireless/xradio/rx.c
 @@ -401,10 +401,10 @@ void xradio_rx_cb(struct xradio_vif *priv,
@@ -255,7 +255,7 @@ index eaaa471cd..4ea69a89a 100644
  	*skb_p = NULL;
  
 diff --git a/drivers/net/wireless/xradio/sta.c b/drivers/net/wireless/xradio/sta.c
-index 57086db45..0ca437919 100644
+index 57086db45bb4..0ca437919d8a 100644
 --- a/drivers/net/wireless/xradio/sta.c
 +++ b/drivers/net/wireless/xradio/sta.c
 @@ -1161,7 +1161,7 @@ void xradio_event_handler(struct work_struct *work)
@@ -268,7 +268,7 @@ index 57086db45..0ca437919 100644
  				queue_work(priv->hw_priv->workqueue, &priv->set_tim_work);
  				break;
 diff --git a/drivers/net/wireless/xradio/wsm.c b/drivers/net/wireless/xradio/wsm.c
-index af6e1eb53..4e34b2cd8 100644
+index af6e1eb53358..4e34b2cd83aa 100644
 --- a/drivers/net/wireless/xradio/wsm.c
 +++ b/drivers/net/wireless/xradio/wsm.c
 @@ -1407,7 +1407,7 @@ void wms_send_deauth_to_self(struct xradio_common *hw_priv, struct xradio_vif *p
@@ -317,7 +317,7 @@ index af6e1eb53..4e34b2cd8 100644
  
  					hw_priv->beacon_bkp = NULL;
 diff --git a/drivers/net/wireless/xradio/xradio.h b/drivers/net/wireless/xradio/xradio.h
-index 4704f3d14..0bd2f8a25 100644
+index 4704f3d1484d..0bd2f8a25382 100644
 --- a/drivers/net/wireless/xradio/xradio.h
 +++ b/drivers/net/wireless/xradio/xradio.h
 @@ -19,6 +19,7 @@
@@ -339,6 +339,3 @@ index 4704f3d14..0bd2f8a25 100644
  	wait_queue_head_t		rx_wq;
  	wait_queue_head_t		rx_idle_wq;
  	struct dentry			*debugfs_dir;
--- 
-2.98.0
-

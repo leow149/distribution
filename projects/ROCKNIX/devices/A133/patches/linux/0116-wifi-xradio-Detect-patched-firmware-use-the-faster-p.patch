@@ -1,8 +1,8 @@
-From a128633db46333f1d87980f4cd9c9e32c931c16a Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 18:57:30 +0100
-Subject: [PATCH 116/116] wifi: xradio: Detect patched firmware, use the faster
- paths by default
+Subject: [PATCH] wifi: xradio: Detect patched firmware, use the faster paths
+ by default
 
 ---
  drivers/net/wireless/xradio/bh.c   | 12 ++++++++----
@@ -10,7 +10,7 @@ Subject: [PATCH 116/116] wifi: xradio: Detect patched firmware, use the faster
  2 files changed, 27 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/net/wireless/xradio/bh.c b/drivers/net/wireless/xradio/bh.c
-index 2651c693c..2fa7d0e2c 100644
+index 2651c693c3cb..2fa7d0e2c390 100644
 --- a/drivers/net/wireless/xradio/bh.c
 +++ b/drivers/net/wireless/xradio/bh.c
 @@ -34,11 +34,11 @@ int wsm_release_buffer_to_fw(struct xradio_vif *priv, int count);
@@ -57,7 +57,7 @@ index 2651c693c..2fa7d0e2c 100644
  MODULE_PARM_DESC(tx_burst, "Frames to send between two checks for received data (1-16)");
  
 diff --git a/drivers/net/wireless/xradio/fwio.c b/drivers/net/wireless/xradio/fwio.c
-index 402b7207a..4328445a4 100644
+index 402b7207aaac..4328445a4113 100644
 --- a/drivers/net/wireless/xradio/fwio.c
 +++ b/drivers/net/wireless/xradio/fwio.c
 @@ -24,8 +24,8 @@
@@ -102,6 +102,3 @@ index 402b7207a..4328445a4 100644
  	buf = kmalloc(DOWNLOAD_BLOCK_SIZE, GFP_KERNEL);
  	if (!buf) {
  		dev_dbg(hw_priv->pdev, "can't allocate firmware buffer.\n");
--- 
-2.98.0
-

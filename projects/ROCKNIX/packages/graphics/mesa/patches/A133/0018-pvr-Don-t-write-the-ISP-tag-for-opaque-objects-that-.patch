@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Sun, 15 Nov 2026 14:24:13 +0100
-Subject: [PATCH 18/23] pvr: Don't write the ISP tag for opaque objects that
- write no colour
+Subject: [PATCH] pvr: Don't write the ISP tag for opaque objects that write no
+ colour
 
 A pipeline whose colour writes are all masked off (colorWriteMask 0) gets
 its colour stores removed by nir_lower_blend, so its fragment shader
@@ -40,7 +40,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  3 files changed, 37 insertions(+), 1 deletion(-)
 
 diff --git a/src/imagination/pco/pco_data.h b/src/imagination/pco/pco_data.h
-index 661dc80..74a54f8 100644
+index 661dc80e0a1c..74a54f81a702 100644
 --- a/src/imagination/pco/pco_data.h
 +++ b/src/imagination/pco/pco_data.h
 @@ -129,6 +129,10 @@ typedef struct _pco_fs_data {
@@ -55,7 +55,7 @@ index 661dc80..74a54f8 100644
  
     struct {
 diff --git a/src/imagination/pco/pco_nir_pvfio.c b/src/imagination/pco/pco_nir_pvfio.c
-index 540e4cd..d334d00 100644
+index 540e4cd099ca..d334d000c38a 100644
 --- a/src/imagination/pco/pco_nir_pvfio.c
 +++ b/src/imagination/pco/pco_nir_pvfio.c
 @@ -40,6 +40,23 @@ struct pfo_state {
@@ -92,7 +92,7 @@ index 540e4cd..d334d00 100644
     util_dynarray_fini(&state.loads);
  
 diff --git a/src/imagination/vulkan/pvr_arch_cmd_buffer.c b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
-index 8975b1b..4a9a05d 100644
+index 8975b1b767e9..4a9a05dda988 100644
 --- a/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 +++ b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 @@ -7190,9 +7190,22 @@ pvr_setup_isp_faces_and_control(struct pvr_cmd_buffer *const cmd_buffer,

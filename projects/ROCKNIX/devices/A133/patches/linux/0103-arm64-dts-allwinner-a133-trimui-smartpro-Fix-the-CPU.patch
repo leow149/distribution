@@ -1,8 +1,8 @@
-From d9090f81f6d4fffaba471fb93d4819657b7d441a Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 13:22:20 +0100
-Subject: [PATCH 103/107] arm64: dts: allwinner: a133: trimui-smartpro: Fix the
- CPU supply
+Subject: [PATCH] arm64: dts: allwinner: a133: trimui-smartpro: Fix the CPU
+ supply
 
 The CPU is supplied by a TCS4838 at address 0x41 of the PMIC bus, not by DCDC1
 of the AXP717: raising only DCDC1 doesn't make 1.8 GHz stable, raising only the
@@ -15,7 +15,7 @@ stock firmware uses 940 mV.
  1 file changed, 17 insertions(+), 4 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
-index 74df8861c..826d5d574 100644
+index 74df8861ce67..826d5d5745fc 100644
 --- a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
 +++ b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
 @@ -224,7 +224,7 @@ &codec {

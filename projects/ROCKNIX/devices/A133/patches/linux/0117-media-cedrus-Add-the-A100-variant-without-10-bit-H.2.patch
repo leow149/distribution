@@ -1,4 +1,4 @@
-From ba4eb09dcafc4df45e544645c2e5c1101df7cf8e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 19:34:46 +0100
 Subject: [PATCH] media: cedrus: Add the A100 variant without 10-bit H.265
@@ -11,7 +11,7 @@ accepted them anyway. Reject them, so that userspace decodes in software.
  1 file changed, 14 insertions(+)
 
 diff --git a/drivers/staging/media/sunxi/cedrus/cedrus.c b/drivers/staging/media/sunxi/cedrus/cedrus.c
-index 96acd52e3..5b0256009 100644
+index 96acd52e380c..5b0256009b61 100644
 --- a/drivers/staging/media/sunxi/cedrus/cedrus.c
 +++ b/drivers/staging/media/sunxi/cedrus/cedrus.c
 @@ -653,6 +653,16 @@ static const struct cedrus_variant sun50i_h6_cedrus_variant = {
@@ -42,6 +42,3 @@ index 96acd52e3..5b0256009 100644
  	{
  		.compatible = "allwinner,sun50i-h6-video-engine",
  		.data = &sun50i_h6_cedrus_variant,
--- 
-2.98.0
-

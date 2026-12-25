@@ -1,8 +1,7 @@
-From a2d2f4c3dcb748a8aeaec4496e634f9d0addf9d7 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 16:12:35 +0100
-Subject: [PATCH 113/116] wifi: xradio: Support several received frames per
- transfer
+Subject: [PATCH] wifi: xradio: Support several received frames per transfer
 
 The firmware advertises this with capability bit 15 and enables it with
 bit 2 of the multi-TX confirm MIB. Off by default (multi_rx).
@@ -14,7 +13,7 @@ bit 2 of the multi-TX confirm MIB. Off by default (multi_rx).
  4 files changed, 65 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/net/wireless/xradio/bh.c b/drivers/net/wireless/xradio/bh.c
-index 83d6f7ae3..0743bd469 100644
+index 83d6f7ae3f44..0743bd469584 100644
 --- a/drivers/net/wireless/xradio/bh.c
 +++ b/drivers/net/wireless/xradio/bh.c
 @@ -481,6 +481,53 @@ static int xradio_bh_rx_availlen(struct xradio_common *hw_priv){
@@ -85,7 +84,7 @@ index 83d6f7ae3..0743bd469 100644
  	if (wsm_id & 0x0400) {
  		if (wsm_release_tx_buffer(hw_priv, 1) < 0) {
 diff --git a/drivers/net/wireless/xradio/bh.h b/drivers/net/wireless/xradio/bh.h
-index c9e016f43..cdb7e682a 100644
+index c9e016f43e32..cdb7e682a0b3 100644
 --- a/drivers/net/wireless/xradio/bh.h
 +++ b/drivers/net/wireless/xradio/bh.h
 @@ -41,4 +41,8 @@ int xradio_init_resv_skb(struct xradio_common *hw_priv);
@@ -98,7 +97,7 @@ index c9e016f43..cdb7e682a 100644
 +
  #endif /* XRADIO_BH_H */
 diff --git a/drivers/net/wireless/xradio/main.c b/drivers/net/wireless/xradio/main.c
-index fa23576f3..49537b1c4 100644
+index fa23576f33af..49537b1c4968 100644
 --- a/drivers/net/wireless/xradio/main.c
 +++ b/drivers/net/wireless/xradio/main.c
 @@ -603,8 +603,11 @@ int xradio_core_init(struct sdio_func* func)
@@ -116,7 +115,7 @@ index fa23576f3..49537b1c4 100644
  
  	/* Register wireless net device. */
 diff --git a/drivers/net/wireless/xradio/wsm.h b/drivers/net/wireless/xradio/wsm.h
-index 167683c05..71f2daac8 100644
+index 167683c05d8e..71f2daac8fe7 100644
 --- a/drivers/net/wireless/xradio/wsm.h
 +++ b/drivers/net/wireless/xradio/wsm.h
 @@ -2288,9 +2288,10 @@ static inline int wsm_get_p2p_ps_modeinfo(struct xradio_common *hw_priv,
@@ -132,6 +131,3 @@ index 167683c05..71f2daac8 100644
  
  	return wsm_write_mib(hw_priv, WSM_MIB_USE_MULTI_TX_CONF,
  			&arg, sizeof(arg), if_id);
--- 
-2.98.0
-

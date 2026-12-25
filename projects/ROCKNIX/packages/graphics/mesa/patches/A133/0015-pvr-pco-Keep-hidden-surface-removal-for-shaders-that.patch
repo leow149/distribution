@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 9 Nov 2026 07:24:38 +0100
-Subject: [PATCH 15/23] pvr, pco: Keep hidden surface removal for shaders that
- can't discard
+Subject: [PATCH] pvr, pco: Keep hidden surface removal for shaders that can't
+ discard
 
 Every application fragment shader got an injected sample mask check (a
 conditional discard) and with it ISP feedback, so every opaque draw was
@@ -34,7 +34,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  5 files changed, 67 insertions(+), 9 deletions(-)
 
 diff --git a/src/imagination/pco/pco_data.h b/src/imagination/pco/pco_data.h
-index fb57374..661dc80 100644
+index fb57374a2a8a..661dc80e0a1c 100644
 --- a/src/imagination/pco/pco_data.h
 +++ b/src/imagination/pco/pco_data.h
 @@ -123,6 +123,12 @@ typedef struct _pco_fs_data {
@@ -51,7 +51,7 @@ index fb57374..661dc80 100644
  
     struct {
 diff --git a/src/imagination/pco/pco_internal.h b/src/imagination/pco/pco_internal.h
-index 96a647c..e84f204 100644
+index 96a647c314f7..e84f204ad6d1 100644
 --- a/src/imagination/pco/pco_internal.h
 +++ b/src/imagination/pco/pco_internal.h
 @@ -1830,7 +1830,7 @@ bool pco_nir_lower_interpolation(nir_shader *shader, pco_fs_data *fs);
@@ -64,7 +64,7 @@ index 96a647c..e84f204 100644
  bool pco_nir_lower_subgroups(nir_shader *shader);
  bool pco_nir_lower_tex(nir_shader *shader, pco_data *data, pco_ctx *ctx);
 diff --git a/src/imagination/pco/pco_nir.c b/src/imagination/pco/pco_nir.c
-index e5249c4..8e46c98 100644
+index e5249c4785c5..8e46c9851d6e 100644
 --- a/src/imagination/pco/pco_nir.c
 +++ b/src/imagination/pco/pco_nir.c
 @@ -1110,7 +1110,7 @@ void pco_lower_nir(pco_ctx *ctx, nir_shader *nir, pco_data *data)
@@ -89,7 +89,7 @@ index e5249c4..8e46c98 100644
        NIR_PASS(_, nir, nir_lower_is_helper_invocation);
        NIR_PASS(_, nir, pco_nir_lower_fs_intrinsics);
 diff --git a/src/imagination/pco/pco_nir_pvfio.c b/src/imagination/pco/pco_nir_pvfio.c
-index e28d2b0..540e4cd 100644
+index e28d2b0d9604..540e4cd099ca 100644
 --- a/src/imagination/pco/pco_nir_pvfio.c
 +++ b/src/imagination/pco/pco_nir_pvfio.c
 @@ -36,8 +36,35 @@ struct pfo_state {
@@ -183,7 +183,7 @@ index e28d2b0..540e4cd 100644
                                               lower_alpha_to_one,
                                               nir_metadata_control_flow,
 diff --git a/src/imagination/vulkan/pvr_arch_pipeline.c b/src/imagination/vulkan/pvr_arch_pipeline.c
-index 2e5db2f..5a42118 100644
+index 2e5db2f540d7..5a4211837657 100644
 --- a/src/imagination/vulkan/pvr_arch_pipeline.c
 +++ b/src/imagination/vulkan/pvr_arch_pipeline.c
 @@ -2715,6 +2715,23 @@ pvr_preprocess_shader_data(pco_data *data,

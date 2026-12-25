@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 2 Nov 2026 00:23:17 +0100
-Subject: [PATCH 03/23] pvr: Program the background depth as F32 where the ISP
+Subject: [PATCH] pvr: Program the background depth as F32 where the ISP
  expects F32
 
 On the GE8300 the ISP compares the background object depth as F32
@@ -23,7 +23,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  2 files changed, 17 insertions(+)
 
 diff --git a/src/imagination/include/hwdef/rogue_hw_utils.h b/src/imagination/include/hwdef/rogue_hw_utils.h
-index 11bb8d4..e9fd095 100644
+index 11bb8d41abd2..e9fd095ec854 100644
 --- a/src/imagination/include/hwdef/rogue_hw_utils.h
 +++ b/src/imagination/include/hwdef/rogue_hw_utils.h
 @@ -61,6 +61,19 @@ static inline bool rogue_has_sipf_v1(const struct pvr_device_info *dev_info)
@@ -47,7 +47,7 @@ index 11bb8d4..e9fd095 100644
  rogue_get_isp_samples_per_tile_xy(const struct pvr_device_info *dev_info,
                                    uint32_t samples,
 diff --git a/src/imagination/vulkan/pvr_arch_job_render.c b/src/imagination/vulkan/pvr_arch_job_render.c
-index 1918708..d7f8ff6 100644
+index 19187087ec1e..d7f8ff62c392 100644
 --- a/src/imagination/vulkan/pvr_arch_job_render.c
 +++ b/src/imagination/vulkan/pvr_arch_job_render.c
 @@ -1107,6 +1107,10 @@ static void pvr_frag_state_stream_init(struct pvr_render_ctx *ctx,

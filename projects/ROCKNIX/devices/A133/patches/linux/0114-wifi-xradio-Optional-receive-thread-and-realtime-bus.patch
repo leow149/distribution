@@ -1,8 +1,7 @@
-From ebb2c51ebd3e21bb80659f93eefc93a979dfd1e6 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 16:21:52 +0100
-Subject: [PATCH 114/116] wifi: xradio: Optional receive thread and realtime
- bus thread
+Subject: [PATCH] wifi: xradio: Optional receive thread and realtime bus thread
 
 ---
  drivers/net/wireless/xradio/bh.c     | 126 ++++++++++++++++++++++++---
@@ -10,7 +9,7 @@ Subject: [PATCH 114/116] wifi: xradio: Optional receive thread and realtime
  2 files changed, 118 insertions(+), 14 deletions(-)
 
 diff --git a/drivers/net/wireless/xradio/bh.c b/drivers/net/wireless/xradio/bh.c
-index 0743bd469..b9b1d7cd2 100644
+index 0743bd469584..b9b1d7cd2d60 100644
 --- a/drivers/net/wireless/xradio/bh.c
 +++ b/drivers/net/wireless/xradio/bh.c
 @@ -32,6 +32,15 @@ typedef int (*xradio_wsm_handler)(struct xradio_common *hw_priv, u8 *data, size_
@@ -207,7 +206,7 @@ index 0743bd469..b9b1d7cd2 100644
  		ret = -1;
  		goto out;
 diff --git a/drivers/net/wireless/xradio/xradio.h b/drivers/net/wireless/xradio/xradio.h
-index b0050c6de..4704f3d14 100644
+index b0050c6de129..4704f3d1484d 100644
 --- a/drivers/net/wireless/xradio/xradio.h
 +++ b/drivers/net/wireless/xradio/xradio.h
 @@ -222,6 +222,12 @@ struct xradio_common {
@@ -223,6 +222,3 @@ index b0050c6de..4704f3d14 100644
  	struct dentry			*debugfs_dir;
  	int				bh_error;
  	wait_queue_head_t		bh_wq;
--- 
-2.98.0
-

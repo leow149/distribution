@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Sun, 8 Nov 2026 14:30:00 +0100
-Subject: [PATCH 09/23] pco: Do 2D image stores in software on the GE8300
+Subject: [PATCH] pco: Do 2D image stores in software on the GE8300
  (device-local workaround)
 
 Device-local workaround, keyed on the GE8300 BVNC (22.102.54.38); not
@@ -43,7 +43,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  2 files changed, 154 insertions(+)
 
 diff --git a/src/imagination/pco/pco_nir_tex.c b/src/imagination/pco/pco_nir_tex.c
-index 19addc4..c000fcd 100644
+index 19addc4a7459..c000fcde4463 100644
 --- a/src/imagination/pco/pco_nir_tex.c
 +++ b/src/imagination/pco/pco_nir_tex.c
 @@ -1380,6 +1380,145 @@ lower_image(nir_builder *b, nir_intrinsic_instr *intr, void *cb_data)
@@ -203,7 +203,7 @@ index 19addc4..c000fcd 100644
     return true;
  }
 diff --git a/src/imagination/pco/usclib/tex.cl b/src/imagination/pco/usclib/tex.cl
-index 58ada4d..e3f74cf 100644
+index 58ada4d0b4ed..e3f74cf9a015 100644
 --- a/src/imagination/pco/usclib/tex.cl
 +++ b/src/imagination/pco/usclib/tex.cl
 @@ -93,6 +93,18 @@ usclib_tex_state_size(uint4 tex_state, uint num_comps, enum glsl_sampler_dim dim

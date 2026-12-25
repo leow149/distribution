@@ -1,4 +1,4 @@
-From 89127957f47d2bdb8a93eadee849c8313862f9a7 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 12:53:17 +0100
 Subject: [PATCH] sunxi: a133: Recover the PMIC bus and set the system voltage
@@ -17,7 +17,7 @@ and use the voltages of the stock boot loader on the TrimUI Smart Pro.
  3 files changed, 48 insertions(+), 1 deletion(-)
 
 diff --git a/board/sunxi/board.c b/board/sunxi/board.c
-index 3d1afec7..938a4310 100644
+index 3d1afec7c669..938a4310959c 100644
 --- a/board/sunxi/board.c
 +++ b/board/sunxi/board.c
 @@ -53,6 +53,49 @@
@@ -79,7 +79,7 @@ index 3d1afec7..938a4310 100644
  	sunxi_gpio_set_cfgpin(SUNXI_GPL(1), SUN8I_H3_GPL_R_TWI);
  #endif
 diff --git a/configs/trimui-smartpro_defconfig b/configs/trimui-smartpro_defconfig
-index 231a377d..00a5f27d 100644
+index 231a377dd03d..00a5f27d46d0 100644
 --- a/configs/trimui-smartpro_defconfig
 +++ b/configs/trimui-smartpro_defconfig
 @@ -33,6 +33,7 @@ CONFIG_SYS_I2C_SPEED=400000
@@ -91,7 +91,7 @@ index 231a377d..00a5f27d 100644
  CONFIG_USB_EHCI_HCD=y
  CONFIG_USB_OHCI_HCD=y
 diff --git a/drivers/power/Kconfig b/drivers/power/Kconfig
-index 66c389d0..85e09e24 100644
+index 66c389d073b0..85e09e2444d0 100644
 --- a/drivers/power/Kconfig
 +++ b/drivers/power/Kconfig
 @@ -171,7 +171,8 @@ config AXP_I2C_ADDRESS

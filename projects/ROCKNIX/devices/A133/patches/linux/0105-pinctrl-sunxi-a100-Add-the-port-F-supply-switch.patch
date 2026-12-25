@@ -1,7 +1,7 @@
-From 25d1a47e1213d7625564fc34f25278f7d0ba10a7 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 12:31:32 +0100
-Subject: [PATCH 105/107] pinctrl: sunxi: a100: Add the port F supply switch
+Subject: [PATCH] pinctrl: sunxi: a100: Add the port F supply switch
 
 The port F pads have an internal switch between a 3.3 V and a 1.8 V supply.
 Expose it as a regulator, which can be the vqmmc supply of the SD card slot.
@@ -13,7 +13,7 @@ The register bits are from the vendor kernel.
  1 file changed, 92 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/pinctrl/sunxi/pinctrl-sun50i-a100.c b/drivers/pinctrl/sunxi/pinctrl-sun50i-a100.c
-index b97de80ae..4db66618e 100644
+index b97de80ae2f3..4db66618e6aa 100644
 --- a/drivers/pinctrl/sunxi/pinctrl-sun50i-a100.c
 +++ b/drivers/pinctrl/sunxi/pinctrl-sun50i-a100.c
 @@ -6,10 +6,15 @@

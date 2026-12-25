@@ -1,4 +1,4 @@
-From 177609bf90539b4268bce9789f3d0a13a3e01f09 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 19:32:01 +0100
 Subject: [PATCH] pvr: Apply the plane offset of imported linear images
@@ -16,7 +16,7 @@ Add the offset when binding the memory instead.
  3 files changed, 26 insertions(+), 7 deletions(-)
 
 diff --git a/src/imagination/vulkan/pvr_device.c b/src/imagination/vulkan/pvr_device.c
-index 238abe2..4d1942e 100644
+index 238abe2dc394..4d1942e98c3c 100644
 --- a/src/imagination/vulkan/pvr_device.c
 +++ b/src/imagination/vulkan/pvr_device.c
 @@ -534,8 +534,10 @@ VkResult pvr_bind_memory(struct pvr_device *device,
@@ -50,7 +50,7 @@ index 238abe2..4d1942e 100644
  
     vk_foreach_struct (sType, ext, pMemoryRequirements->pNext) {
 diff --git a/src/imagination/vulkan/pvr_image.c b/src/imagination/vulkan/pvr_image.c
-index 654ba77..0ab2e99 100644
+index 654ba7761a09..0ab2e9985209 100644
 --- a/src/imagination/vulkan/pvr_image.c
 +++ b/src/imagination/vulkan/pvr_image.c
 @@ -241,9 +241,6 @@ static VkResult pvr_pick_modifier(const VkImageCreateInfo *pCreateInfo,
@@ -104,7 +104,7 @@ index 654ba77..0ab2e99 100644
                      mip_level->offset;
     layout->rowPitch = mip_level->pitch;
 diff --git a/src/imagination/vulkan/pvr_image.h b/src/imagination/vulkan/pvr_image.h
-index 45daa7b..0d8d348 100644
+index 45daa7b40e12..0d8d348fd007 100644
 --- a/src/imagination/vulkan/pvr_image.h
 +++ b/src/imagination/vulkan/pvr_image.h
 @@ -64,6 +64,11 @@ struct pvr_image {
@@ -119,6 +119,3 @@ index 45daa7b..0d8d348 100644
     uint8_t plane_count;
     struct pvr_image_plane planes[PVR_MAX_PLANE_COUNT];
  };
--- 
-2.98.0
-

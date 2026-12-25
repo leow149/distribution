@@ -1,8 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 2 Nov 2026 00:23:17 +0100
-Subject: [PATCH 04/23] pvr: Make signals wait for waits not consumed by any
- job
+Subject: [PATCH] pvr: Make signals wait for waits not consumed by any job
 
 Waits are parked per stage for the next job, and signals only depended on
 jobs of the same submission. A submission without command buffers, as WSI
@@ -18,7 +17,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  1 file changed, 20 insertions(+), 8 deletions(-)
 
 diff --git a/src/imagination/vulkan/pvr_arch_queue.c b/src/imagination/vulkan/pvr_arch_queue.c
-index cb6203e..7475275 100644
+index cb6203eade75..747527514694 100644
 --- a/src/imagination/vulkan/pvr_arch_queue.c
 +++ b/src/imagination/vulkan/pvr_arch_queue.c
 @@ -950,7 +950,7 @@ static VkResult pvr_process_queue_signals(struct pvr_queue *queue,

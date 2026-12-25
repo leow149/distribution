@@ -1,8 +1,8 @@
-From 12bad47ff22f3939490bc3b0ddc0f08a886467d1 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 15:07:37 +0100
-Subject: [PATCH 110/116] wifi: xradio: Allow firmware block ack negotiation on
- MFP links
+Subject: [PATCH] wifi: xradio: Allow firmware block ack negotiation on MFP
+ links
 
 ---
  drivers/net/wireless/xradio/ap.c   |  6 ++++--
@@ -12,7 +12,7 @@ Subject: [PATCH 110/116] wifi: xradio: Allow firmware block ack negotiation on
  4 files changed, 17 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/net/wireless/xradio/ap.c b/drivers/net/wireless/xradio/ap.c
-index aab275fc1..b7e38ce87 100644
+index aab275fc123b..b7e38ce87bed 100644
 --- a/drivers/net/wireless/xradio/ap.c
 +++ b/drivers/net/wireless/xradio/ap.c
 @@ -12,6 +12,7 @@
@@ -43,7 +43,7 @@ index aab275fc1..b7e38ce87 100644
  	case IEEE80211_AMPDU_RX_STOP:
  		/* Just return OK to mac80211 */
 diff --git a/drivers/net/wireless/xradio/fwio.c b/drivers/net/wireless/xradio/fwio.c
-index 788c2eb7a..402b7207a 100644
+index 788c2eb7ab8f..402b7207aaac 100644
 --- a/drivers/net/wireless/xradio/fwio.c
 +++ b/drivers/net/wireless/xradio/fwio.c
 @@ -23,6 +23,14 @@
@@ -71,7 +71,7 @@ index 788c2eb7a..402b7207a 100644
  	default:
  		dev_dbg(hw_priv->pdev, "invalid silicon revision %d.\n",
 diff --git a/drivers/net/wireless/xradio/fwio.h b/drivers/net/wireless/xradio/fwio.h
-index d24c12e39..7c83ff033 100644
+index d24c12e39b52..7c83ff033959 100644
 --- a/drivers/net/wireless/xradio/fwio.h
 +++ b/drivers/net/wireless/xradio/fwio.h
 @@ -35,4 +35,6 @@ struct xradio_common;
@@ -82,7 +82,7 @@ index d24c12e39..7c83ff033 100644
 +
  #endif
 diff --git a/drivers/net/wireless/xradio/tx.c b/drivers/net/wireless/xradio/tx.c
-index e02ba6eff..eac41e3db 100644
+index e02ba6eff6cf..eac41e3db02e 100644
 --- a/drivers/net/wireless/xradio/tx.c
 +++ b/drivers/net/wireless/xradio/tx.c
 @@ -13,6 +13,7 @@
@@ -102,6 +102,3 @@ index e02ba6eff..eac41e3db 100644
  		return 0;
  	if (t->skb->len <= t->hdrlen)
  		return 0;
--- 
-2.98.0
-

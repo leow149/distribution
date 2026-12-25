@@ -1,8 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 2 Nov 2026 09:53:12 +0100
-Subject: [PATCH 05/23] pvr: Add a device cache for generated render setup
- state
+Subject: [PATCH] pvr: Add a device cache for generated render setup state
 
 With dynamic rendering, which Zink uses, every vkCmdBeginRendering()
 sets up its render state from scratch: the load op programs, the SPM end
@@ -35,7 +34,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  3 files changed, 274 insertions(+)
 
 diff --git a/src/imagination/vulkan/pvr_arch_device.c b/src/imagination/vulkan/pvr_arch_device.c
-index 89e8139..c54a0f0 100644
+index 89e8139512bf..c54a0f06772e 100644
 --- a/src/imagination/vulkan/pvr_arch_device.c
 +++ b/src/imagination/vulkan/pvr_arch_device.c
 @@ -914,6 +914,7 @@ VkResult PVR_PER_ARCH(create_device)(struct pvr_physical_device *pdevice,
@@ -63,7 +62,7 @@ index 89e8139..c54a0f0 100644
     pvr_arch_device_finish_spm_load_state(device);
     pvr_device_finish_graphics_static_clear_state(device);
 diff --git a/src/imagination/vulkan/pvr_device.c b/src/imagination/vulkan/pvr_device.c
-index 7ba4fb8..fed4787 100644
+index 7ba4fb89f4b1..fed478758faf 100644
 --- a/src/imagination/vulkan/pvr_device.c
 +++ b/src/imagination/vulkan/pvr_device.c
 @@ -59,6 +59,7 @@
@@ -301,7 +300,7 @@ index 7ba4fb8..fed4787 100644
                              const void *code,
                              size_t code_size,
 diff --git a/src/imagination/vulkan/pvr_device.h b/src/imagination/vulkan/pvr_device.h
-index 5b9e96d..068bdb7 100644
+index 5b9e96d94e21..068bdb70e01e 100644
 --- a/src/imagination/vulkan/pvr_device.h
 +++ b/src/imagination/vulkan/pvr_device.h
 @@ -53,6 +53,13 @@ struct pvr_compute_query_shader {

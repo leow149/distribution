@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Sun, 22 Nov 2026 05:30:00 +0100
-Subject: [PATCH 22/23] pvr: Recycle suballocator, control stream and SPM
- constant BOs
+Subject: [PATCH] pvr: Recycle suballocator, control stream and SPM constant
+ BOs
 
 Command buffers allocate their control stream in 4 KiB BOs, their
 uploads (descriptor mappings, push constants, ...) from suballocator
@@ -54,7 +54,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  5 files changed, 142 insertions(+), 3 deletions(-)
 
 diff --git a/src/imagination/vulkan/pvr_arch_csb.c b/src/imagination/vulkan/pvr_arch_csb.c
-index 66edec7..f5791bb 100644
+index 66edec7622b7..f5791bb021ae 100644
 --- a/src/imagination/vulkan/pvr_arch_csb.c
 +++ b/src/imagination/vulkan/pvr_arch_csb.c
 @@ -125,7 +125,8 @@ static bool pvr_csb_buffer_extend(struct pvr_csb *csb)
@@ -68,7 +68,7 @@ index 66edec7..f5791bb 100644
     if (result != VK_SUCCESS) {
        vk_error(csb->device, result);
 diff --git a/src/imagination/vulkan/pvr_arch_spm.c b/src/imagination/vulkan/pvr_arch_spm.c
-index 7fd804e..9ef0f91 100644
+index 7fd804e9e7ae..9ef0f9101238 100644
 --- a/src/imagination/vulkan/pvr_arch_spm.c
 +++ b/src/imagination/vulkan/pvr_arch_spm.c
 @@ -846,7 +846,8 @@ VkResult pvr_arch_spm_init_bgobj_state(
@@ -82,7 +82,7 @@ index 7fd804e..9ef0f91 100644
     if (result != VK_SUCCESS)
        return result;
 diff --git a/src/imagination/vulkan/pvr_bo.c b/src/imagination/vulkan/pvr_bo.c
-index 629c4f8..63d7785 100644
+index 629c4f81fded..63d778566b56 100644
 --- a/src/imagination/vulkan/pvr_bo.c
 +++ b/src/imagination/vulkan/pvr_bo.c
 @@ -110,6 +110,10 @@ VkResult pvr_bo_store_create(struct pvr_device *device)
@@ -246,7 +246,7 @@ index 629c4f8..63d7785 100644
        if (result != VK_SUCCESS) {
           vk_free(&allocator->device->vk.alloc, suballoc_bo);
 diff --git a/src/imagination/vulkan/pvr_bo.h b/src/imagination/vulkan/pvr_bo.h
-index bf9c22a..a21d188 100644
+index bf9c22a58820..a21d188a52c7 100644
 --- a/src/imagination/vulkan/pvr_bo.h
 +++ b/src/imagination/vulkan/pvr_bo.h
 @@ -57,6 +57,19 @@ struct pvr_bo {
@@ -290,7 +290,7 @@ index bf9c22a..a21d188 100644
  VkResult pvr_bo_alloc(struct pvr_device *device,
                        struct pvr_winsys_heap *heap,
 diff --git a/src/imagination/vulkan/pvr_device.h b/src/imagination/vulkan/pvr_device.h
-index 8ab6351..cb96f10 100644
+index 8ab63512233e..cb96f1093ea3 100644
 --- a/src/imagination/vulkan/pvr_device.h
 +++ b/src/imagination/vulkan/pvr_device.h
 @@ -163,6 +163,8 @@ struct pvr_device {

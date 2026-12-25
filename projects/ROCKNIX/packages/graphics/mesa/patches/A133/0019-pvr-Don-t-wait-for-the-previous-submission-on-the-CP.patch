@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Sat, 21 Nov 2026 18:00:00 +0100
-Subject: [PATCH 19/23] pvr: Don't wait for the previous submission on the CPU
+Subject: [PATCH] pvr: Don't wait for the previous submission on the CPU
 
 pvr_driver_queue_submit() started every submission with
 pvr_clear_last_submits_syncs(), a CPU wait for all jobs of the previous
@@ -31,7 +31,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  1 file changed, 27 insertions(+), 56 deletions(-)
 
 diff --git a/src/imagination/vulkan/pvr_arch_queue.c b/src/imagination/vulkan/pvr_arch_queue.c
-index 7475275..5a30fd3 100644
+index 747527514694..5a30fd37f99f 100644
 --- a/src/imagination/vulkan/pvr_arch_queue.c
 +++ b/src/imagination/vulkan/pvr_arch_queue.c
 @@ -898,54 +898,6 @@ static VkResult pvr_process_cmd_buffer(struct pvr_device *device,

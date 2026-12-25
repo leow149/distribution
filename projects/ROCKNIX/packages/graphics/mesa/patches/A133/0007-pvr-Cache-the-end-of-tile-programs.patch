@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Mon, 2 Nov 2026 09:53:12 +0100
-Subject: [PATCH 07/23] pvr: Cache the end of tile programs
+Subject: [PATCH] pvr: Cache the end of tile programs
 
 The per-job end of tile program was compiled and uploaded for every
 graphics job, and the SPM one for every render state, i.e. for every
@@ -25,7 +25,7 @@ Signed-off-by: leow149 <leow149@lucidmail.xyz>
  7 files changed, 186 insertions(+), 26 deletions(-)
 
 diff --git a/src/imagination/vulkan/pvr_arch_cmd_buffer.c b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
-index e15e3a1..91c466c 100644
+index e15e3a1e28ea..91c466c01fbe 100644
 --- a/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 +++ b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
 @@ -221,6 +221,10 @@ static void pvr_cmd_buffer_free_resources(struct pvr_cmd_buffer *cmd_buffer)
@@ -141,7 +141,7 @@ index e15e3a1..91c466c 100644
     return result;
  }
 diff --git a/src/imagination/vulkan/pvr_arch_spm.c b/src/imagination/vulkan/pvr_arch_spm.c
-index 73808e4..7fd804e 100644
+index 73808e457e23..7fd804e9e7ae 100644
 --- a/src/imagination/vulkan/pvr_arch_spm.c
 +++ b/src/imagination/vulkan/pvr_arch_spm.c
 @@ -476,7 +476,10 @@ VkResult pvr_arch_spm_init_eot_state(
@@ -233,7 +233,7 @@ index 73808e4..7fd804e 100644
     }
  
 diff --git a/src/imagination/vulkan/pvr_cmd_buffer.h b/src/imagination/vulkan/pvr_cmd_buffer.h
-index 3221a8e..ec89714 100644
+index 3221a8e11838..ec8971453421 100644
 --- a/src/imagination/vulkan/pvr_cmd_buffer.h
 +++ b/src/imagination/vulkan/pvr_cmd_buffer.h
 @@ -586,6 +586,11 @@ struct pvr_cmd_buffer {
@@ -249,7 +249,7 @@ index 3221a8e..ec89714 100644
     struct util_dynarray scissor_array;
     struct pvr_scissor_words scissor_words;
 diff --git a/src/imagination/vulkan/pvr_device.c b/src/imagination/vulkan/pvr_device.c
-index d17fe23..72931f4 100644
+index d17fe234ae2e..72931f46c709 100644
 --- a/src/imagination/vulkan/pvr_device.c
 +++ b/src/imagination/vulkan/pvr_device.c
 @@ -1041,6 +1041,41 @@ static void pvr_load_op_progs_free(UNUSED struct pvr_device *device,
@@ -312,7 +312,7 @@ index d17fe23..72931f4 100644
     simple_mtx_destroy(&device->caches.mtx);
  }
 diff --git a/src/imagination/vulkan/pvr_device.h b/src/imagination/vulkan/pvr_device.h
-index 4e5c4ee..258cc78 100644
+index 4e5c4ee07e1e..258cc789bc90 100644
 --- a/src/imagination/vulkan/pvr_device.h
 +++ b/src/imagination/vulkan/pvr_device.h
 @@ -31,6 +31,8 @@
@@ -358,7 +358,7 @@ index 4e5c4ee..258cc78 100644
  void pvr_device_caches_finish(struct pvr_device *device);
  void pvr_device_cache_finish(struct pvr_device *device,
 diff --git a/src/imagination/vulkan/pvr_spm.c b/src/imagination/vulkan/pvr_spm.c
-index 5e66a69..d704e83 100644
+index 5e66a6923e86..d704e83f1f92 100644
 --- a/src/imagination/vulkan/pvr_spm.c
 +++ b/src/imagination/vulkan/pvr_spm.c
 @@ -214,7 +214,10 @@ void pvr_spm_finish_eot_state(struct pvr_device *device,
@@ -374,7 +374,7 @@ index 5e66a69..d704e83 100644
  
  void pvr_spm_finish_bgobj_state(struct pvr_device *device,
 diff --git a/src/imagination/vulkan/pvr_spm.h b/src/imagination/vulkan/pvr_spm.h
-index d9fccdb..accef80 100644
+index d9fccdb61698..accef805bc58 100644
 --- a/src/imagination/vulkan/pvr_spm.h
 +++ b/src/imagination/vulkan/pvr_spm.h
 @@ -65,6 +65,10 @@ struct pvr_spm_eot_state {

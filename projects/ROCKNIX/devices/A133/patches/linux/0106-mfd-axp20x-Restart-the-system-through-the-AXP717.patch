@@ -1,7 +1,7 @@
-From 748d06eee51a12dad0e982ed6f6f231b3cc579dd Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: leow149 <leow149@lucidmail.xyz>
 Date: Fri, 25 Dec 2026 13:42:32 +0100
-Subject: [PATCH 106/107] mfd: axp20x: Restart the system through the AXP717
+Subject: [PATCH] mfd: axp20x: Restart the system through the AXP717
 
 A reset of the SoC alone doesn't reset the other chips on the board. An SD card
 stays in 1.8 V signaling mode if its supply can't be switched off, and the boot
@@ -16,7 +16,7 @@ a higher priority than the PSCI reset, which remains as the fallback.
  2 files changed, 24 insertions(+)
 
 diff --git a/drivers/mfd/axp20x.c b/drivers/mfd/axp20x.c
-index 78375cb8f..358d11be5 100644
+index 78375cb8f185..358d11be5b99 100644
 --- a/drivers/mfd/axp20x.c
 +++ b/drivers/mfd/axp20x.c
 @@ -29,6 +29,7 @@
@@ -71,7 +71,7 @@ index 78375cb8f..358d11be5 100644
  
  	return 0;
 diff --git a/include/linux/mfd/axp20x.h b/include/linux/mfd/axp20x.h
-index 13b3d7dbe..a7ffd4cb6 100644
+index 13b3d7dbee6e..a7ffd4cb6704 100644
 --- a/include/linux/mfd/axp20x.h
 +++ b/include/linux/mfd/axp20x.h
 @@ -128,6 +128,7 @@ enum axp20x_variants {
