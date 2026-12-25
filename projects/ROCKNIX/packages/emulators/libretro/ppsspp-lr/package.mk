@@ -60,6 +60,12 @@ PKG_CMAKE_OPTS_TARGET+=" -DUSE_SYSTEM_FFMPEG=OFF \
                          -DHEADLESS=OFF \
                          -DUSE_DISCORD=OFF"
 
+# The prebuilt FFmpeg needs outline atomics, which the core doesn't get:
+# it fails with "undefined symbol: __aarch64_cas8_acq_rel" when a game starts.
+if [ "${DEVICE}" = "A133" ]; then
+  PKG_CMAKE_OPTS_TARGET="${PKG_CMAKE_OPTS_TARGET//USE_SYSTEM_FFMPEG=OFF/USE_SYSTEM_FFMPEG=ON}"
+fi
+
 post_unpack() {
   # fix cross compiling
   find ${PKG_BUILD} -name flags.make -exec sed -i "s:isystem :I:g" \{} \;
