@@ -14,9 +14,9 @@ PKG_PATCH_DIRS+="${DEVICE}"
 
 case ${DEVICE} in
   A133)
-    PKG_VERSION="2.16.0"
-    PKG_SHA256="d6973fd46089aade8673ad1f0c121d7e08647496bf405595d491290afd415bbe"
-    PKG_URL="https://github.com/TrustedFirmware-A/trusted-firmware-a/archive/v${PKG_VERSION}.tar.gz"
+    # v2.16.0; the archive lacks the submodules
+    PKG_VERSION="87cc230066271910096e025cf07376dba6c361d8"
+    PKG_URL="${PKG_SITE}.git"
     ;;
   H700)
     PKG_VERSION="2.12.0"
