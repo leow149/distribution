@@ -16,3 +16,8 @@ xr829/fw_xr829_bt.bin
   They are only carried here for development on the port's own devices and
   must not be published (or the package must download them from a source
   with clear terms) before a public release.
+
+  The build changes its copy of fw_xr829.bin with patch-xr829-mfp-ba.py
+  (block ack with management frame protection, i.e. A-MPDU with WPA3). The
+  file here is the unmodified vendor version; patch-xr829-mfp-ba.S is the
+  source of the added code.

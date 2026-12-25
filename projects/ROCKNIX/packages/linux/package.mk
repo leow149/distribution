@@ -248,6 +248,7 @@ pre_make_target() {
   elif [ "${TARGET_ARCH}" = "aarch64" -a "${DEVICE}" = "A133" ]; then
     mkdir -p ${PKG_BUILD}/external-firmware
       cp -a $(get_pkg_directory a133-firmware)/sources/firmware/{powervr,xr829} ${PKG_BUILD}/external-firmware
+      python3 $(get_pkg_directory a133-firmware)/sources/patch-xr829-mfp-ba.py ${PKG_BUILD}/external-firmware/xr829/fw_xr829.bin || die "XR829 firmware not patched"
 
     FW_LIST="$(find ${PKG_BUILD}/external-firmware -type f ! -name 'fw_xr829_bt.bin' ! -name 'etf_xr829.bin' | sed 's|.*external-firmware/||' | sort | xargs)"
 
