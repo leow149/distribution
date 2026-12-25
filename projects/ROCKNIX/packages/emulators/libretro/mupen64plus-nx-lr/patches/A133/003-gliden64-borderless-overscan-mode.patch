@@ -1,0 +1,118 @@
+GLideN64: add a borderless overscan mode
+
+Cut off the lines the game leaves blank in its video mode, so games fill the
+height. Mostly for PAL games with a 240 line picture in the 288 line frame.
+
+diff --git a/GLideN64/src/FrameBuffer.cpp b/GLideN64/src/FrameBuffer.cpp
+index 68cf2bf..44ee44c 100644
+--- a/GLideN64/src/FrameBuffer.cpp
++++ b/GLideN64/src/FrameBuffer.cpp
+@@ -1407,6 +1407,37 @@ void FrameBufferList::OverscanBuffer::activate()
+ 	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_FBO);
+ }
+ 
++// Borderless mode: cut off the lines the game's video mode leaves blank.
++void FrameBufferList::OverscanBuffer::setActiveLines(s32 _top, s32 _bottom, u32 _fullHeight)
++{
++	// Games which show less than this are letterboxed on purpose. Keep the
++	// rest of their bars, so the picture isn't stretched out of shape.
++	static const s32 minLines = 224;
++	// Ignore short changes: games move the picture for screen shake effects.
++	static const u32 stableFrames = 20U;
++
++	const s32 fullHeight = static_cast<s32>(_fullHeight);
++	s32 top = std::min(std::max(_top, 0), fullHeight);
++	s32 bottom = std::min(std::max(_bottom, top), fullHeight);
++	if (bottom - top < minLines) {
++		top = std::min(std::max((top + bottom - minLines) / 2, 0), fullHeight - minLines);
++		bottom = top + minLines;
++	}
++
++	const s32 cropTop = top;
++	const s32 cropBottom = fullHeight - bottom;
++	if (cropTop != m_nextCropTop || cropBottom != m_nextCropBottom) {
++		m_nextCropTop = cropTop;
++		m_nextCropBottom = cropBottom;
++		m_nextCropFrames = 0U;
++	} else if (m_nextCropFrames < stableFrames) {
++		++m_nextCropFrames;
++	} else {
++		m_cropTop = cropTop;
++		m_cropBottom = cropBottom;
++	}
++}
++
+ void FrameBufferList::OverscanBuffer::draw(u32 _fullHeight, bool _PAL)
+ {
+ 	if (!m_enabled)
+@@ -1423,8 +1454,9 @@ void FrameBufferList::OverscanBuffer::draw(u32 _fullHeight, bool _PAL)
+ 	const auto & overscan = _PAL ? config.frameBufferEmulation.overscanPAL : config.frameBufferEmulation.overscanNTSC;
+ 	const s32 left = static_cast<s32>(overscan.left * m_scale);
+ 	const s32 right = static_cast<s32>(overscan.right * m_scale);
+-	const s32 top = static_cast<s32>(overscan.top * m_scale);
+-	const s32 bottom = static_cast<s32>(overscan.bottom * m_scale);
++	const bool borderless = config.frameBufferEmulation.enableOverscan == 2;
++	const s32 top = static_cast<s32>((overscan.top + (borderless ? m_cropTop : 0)) * m_scale);
++	const s32 bottom = static_cast<s32>((overscan.bottom + (borderless ? m_cropBottom : 0)) * m_scale);
+ 	blitParams.srcX0 = left;
+ 	blitParams.srcY0 = static_cast<s32>(_fullHeight * m_scale) - bottom;
+ 	blitParams.srcX1 = static_cast<s32>(m_bufferWidth) - right;
+@@ -1667,6 +1699,7 @@ void FrameBufferList::renderBuffer()
+ 	}
+ 
+ 	gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
++	m_overscan.setActiveLines(dstY0, dstY1, vFullHeight);
+ 	m_overscan.draw(vFullHeight, rdpRes.vi_ispal);
+ 
+ 	wnd.swapBuffers();
+diff --git a/GLideN64/src/FrameBuffer.h b/GLideN64/src/FrameBuffer.h
+index 6e06dae..21f4ead 100644
+--- a/GLideN64/src/FrameBuffer.h
++++ b/GLideN64/src/FrameBuffer.h
+@@ -163,6 +163,7 @@ private:
+ 		void setInputBuffer(const FrameBuffer *  _pBuffer);
+ 		void activate();
+ 		void draw(u32 _fullHeight, bool _PAL);
++		void setActiveLines(s32 _top, s32 _bottom, u32 _fullHeight);
+ 
+ 		s32 getHOffset() const;
+ 		s32 getVOffset() const;
+@@ -181,6 +182,13 @@ private:
+ 		u32 m_bufferHeight = 0U;
+ 		bool m_enabled = false;
+ 
++		// Borderless mode: lines cut off at the top and bottom
++		s32 m_cropTop = 0;
++		s32 m_cropBottom = 0;
++		s32 m_nextCropTop = 0;
++		s32 m_nextCropBottom = 0;
++		u32 m_nextCropFrames = 0U;
++
+ 		graphics::ObjectHandle m_FBO;
+ 		CachedTexture *m_pTexture = nullptr;
+ 		CachedTexture *m_pDepthTexture = nullptr;
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 7665666..7775277 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -1492,7 +1492,7 @@ static void update_variables(bool startup)
+        var.value = NULL;
+        if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+        {
+-          EnableOverscan = !strcmp(var.value, "Enabled") ? 1 : 0;
++          EnableOverscan = !strcmp(var.value, "Borderless") ? 2 : !strcmp(var.value, "Enabled") ? 1 : 0;
+        }
+ 
+        var.key = CORE_NAME "-OverscanTop";
+diff --git a/libretro/libretro_core_options.h b/libretro/libretro_core_options.h
+index fb39aa9..65eb369 100644
+--- a/libretro/libretro_core_options.h
++++ b/libretro/libretro_core_options.h
+@@ -566,6 +566,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+         {
+             {"Disabled", NULL},
+             {"Enabled", NULL},
++            {"Borderless", "Borderless (automatic)"},
+             { NULL, NULL },
+         },
+         "Enabled"
