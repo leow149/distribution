@@ -47,7 +47,7 @@ case ${TARGET_ARCH} in
   aarch64) PKG_CMAKE_OPTS_TARGET+=" -DFORCED_CPU=aarch64" ;;
 esac
 
-PKG_CMAKE_OPTS_TARGET+=" -DUSE_SYSTEM_FFMPEG=ON \
+PKG_CMAKE_OPTS_TARGET+=" -DUSE_SYSTEM_FFMPEG=OFF \
                          -DBUILD_SHARED_LIBS=OFF \
                          -DANDROID=OFF \
                          -DWIN32=OFF \

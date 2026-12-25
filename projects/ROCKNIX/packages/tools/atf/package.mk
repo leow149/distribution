@@ -14,24 +14,23 @@ PKG_PATCH_DIRS+="${DEVICE}"
 
 case ${DEVICE} in
   A133)
-    PKG_VERSION="6a164dda7208d3f2c0a5c4a1681db5ec37532bf5"
-    PKG_SHA256="2ccb806f0981a3e5c2273f158f2a89430021543d586bda899750199b962b47a2"
-    PKG_URL="https://github.com/TrustedFirmware-A/trusted-firmware-a/archive/${PKG_VERSION}.tar.gz"
+    PKG_VERSION="2.16.0"
+    PKG_SHA256="d6973fd46089aade8673ad1f0c121d7e08647496bf405595d491290afd415bbe"
+    PKG_URL="https://github.com/TrustedFirmware-A/trusted-firmware-a/archive/v${PKG_VERSION}.tar.gz"
     ;;
   H700)
     PKG_VERSION="2.12.0"
     PKG_SHA256="d95aaf292792c98035910d7e6c64ebfb297c897fef510415db1612f6d39f9223"
     PKG_DEPENDS_TARGET+=" h700-suspend-stub"
     PKG_NEED_UNPACK+=" $(get_pkg_directory h700-suspend-stub) ${SYSROOT_PREFIX}/usr/share/h700-suspend-stub"
+    PKG_URL="https://github.com/TrustedFirmware-A/trusted-firmware-a/archive/v${PKG_VERSION}.tar.gz"
   ;;
   *)
-    PKG_VERSION="2.10.0"
-    PKG_SHA256="6b1d5e89c311c5e7eaeb062713953311464c0378ab3e4ebc7ede72a746964bb1"
+    PKG_VERSION="a881364e03b0c5b3a8c00f20ad6fbdda53a57031"
+    # To build a commit use git, to get the submodules
+    PKG_URL="${PKG_SITE}.git"
     ;;
 esac
-
-PKG_URL="${PKG_URL:-https://github.com/TrustedFirmware-A/trusted-firmware-a/archive/v${PKG_VERSION}.tar.gz}"
-
 
 [ -n "${KERNEL_TOOLCHAIN}" ] && PKG_DEPENDS_TARGET+=" gcc-${KERNEL_TOOLCHAIN}:host"
 

@@ -15,6 +15,7 @@ for HDMI in /sys/class/drm/card*/card*-HDMI-A-[0-9]/status \
             /sys/class/drm/card*/card*-DP-[0-9]/status
 do
   [ -e "${HDMI}" ] || continue
+  [[ "${HDMI}" == */card*-"${DEVICE_SECOND_SCREEN}"/status ]] && continue
   HDMI_STATE=$(<${HDMI})
   case "${HDMI_STATE}" in
     connected)
@@ -37,7 +38,6 @@ then
   then
     ### Set the default sink ignoring HDMI
     pactl set-default-sink ${DEFAULT_SINK}
-    pactl set-default-source ${DEFAULT_SINK}.monitor
   fi
 
   if [ ! -z "${DEVICE_PIPEWIRE_PROFILE}" ]

@@ -19,26 +19,37 @@ PKG_PATCH_DIRS="${LINUX} mainline ${DEVICE} default"
 [[ "${DEVICE}" == RK* ]] && PKG_PATCH_DIRS+=" mainline-rockchip"
 
 case ${DEVICE} in
-  RK3588)
-    PKG_VERSION="b8e62bed74766b6c8c423a767b35495e78b64caf"
-    PKG_SHA256="0e0fe5a2f108d525a044e190c3f23a4603cdbf8d54bc1cc488d6ee04b9fc5b3a"
-    PKG_URL="https://github.com/armbian/linux-rockchip/archive/${PKG_VERSION}.tar.gz"
-    PKG_GIT_CLONE_BRANCH="rk-6.1-rkr3"
+  H700|SM6115|SM8550|RK3566|RK3576)
+    PKG_VERSION="7.3.5"
+    PKG_SHA256="8f293f83d54f0b7b9be56863ebc5e4ea79d73e530b4ae55c572be97ef39f0990"
+    PKG_URL="https://www.kernel.org/pub/linux/kernel/v${PKG_VERSION/.*/}.x/${PKG_NAME}-${PKG_VERSION}.tar.xz"
+    PKG_PATCH_DIRS+=" 7.3"
+    ;;
+  SM7675)
+    PKG_VERSION="66fca582bc040f959280a73546b35dc264697185"
+    PKG_SHA256="4aad6316584820fd274c8da912f0d14bee732e2bfc49553da97ef2820637182f"
+    PKG_URL="https://github.com/OpenHandheldCollective/linux/archive/${PKG_VERSION}.tar.gz"
     PKG_PATCH_DIRS="${LINUX} ${DEVICE} default"
     ;;
-  RK3566|RK3576)
-    PKG_VERSION="7.2.11"
-    PKG_SHA256="fd0fc479f983a8c05313f13e9c36330fe6651cf725396748c40d5cd93fa1e6a4"
+  RK3588)
+    PKG_VERSION="7.3.9"
+    PKG_SHA256="0b4e36affa68dcfe85fee4575e1760060fbf5d47b1794d63f9509c1a5dcc34ae"
     PKG_URL="https://www.kernel.org/pub/linux/kernel/v${PKG_VERSION/.*/}.x/${PKG_NAME}-${PKG_VERSION}.tar.xz"
-    PKG_PATCH_DIRS+=" 7.2.6"
+    PKG_PATCH_DIRS="${LINUX} ${DEVICE} 7.2.6 mainline-rockchip default"
     ;;
-  A133|S922X)
-    PKG_VERSION="7.3.4"
-    PKG_SHA256="b11b6df8295e8e991ff040b71aaa4994a8b55caa23b6b092907f195b5840fd1f"
+  A133)
+    PKG_VERSION="7.4"
+    PKG_SHA256="59e4a4492710120c2bbbb4308a230137d40e5c3addfda656ef443153f02c5db6"
     PKG_URL="https://www.kernel.org/pub/linux/kernel/v${PKG_VERSION/.*/}.x/${PKG_NAME}-${PKG_VERSION}.tar.xz"
-    PKG_PATCH_DIRS+=" 7.2.6"
+    PKG_PATCH_DIRS="${LINUX} ${DEVICE} default"
     ;;
-  AMD64|H700|SM4450|SM6115|SM8250|SM8550|SM8650|SM8750)
+  S922X)
+    PKG_VERSION="7.3.11"
+    PKG_SHA256="8113b22d40f3b971283e134e5c666b3ad7f3874d9c1e9bbc0356ca3ff6cfc65e"
+    PKG_URL="https://www.kernel.org/pub/linux/kernel/v${PKG_VERSION/.*/}.x/${PKG_NAME}-${PKG_VERSION}.tar.xz"
+    PKG_PATCH_DIRS="${LINUX} ${DEVICE} default"
+    ;;
+  AMD64|SM4450|SM6450|SM8250|SM8650|SM8750)
     PKG_VERSION="7.2"
     PKG_SHA256="f9fef3d14c0df53819026f4be74459835c2a0b0dcbf5b5bbd9ea19f0829402b3"
     PKG_URL="https://www.kernel.org/pub/linux/kernel/v${PKG_VERSION/.*/}.x/${PKG_NAME}-${PKG_VERSION}.tar.xz"
@@ -387,8 +398,6 @@ make_target() {
           ;;
       esac
 
-      [[ "${DEVICE}" != "RK3588" ]] && export BUILD_BPF_SKEL=0
-
       WERROR=0 \
       NO_LIBPERL=1 \
       NO_LIBPYTHON=1 \
@@ -409,7 +418,7 @@ make_target() {
       CROSS_COMPILE="${TARGET_PREFIX}" \
       JOBS="${CONCURRENCY_MAKE_LEVEL}" \
       EXTRA_CFLAGS="-g -O2 -Wno-error=discarded-qualifiers" \
-        make ${PERF_BUILD_ARGS}
+        make ${PERF_BUILD_ARGS} prefix=/usr
       mkdir -p ${INSTALL}/usr/bin
         cp perf ${INSTALL}/usr/bin
     )

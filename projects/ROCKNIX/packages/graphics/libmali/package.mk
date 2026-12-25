@@ -23,9 +23,6 @@ case "${DEVICE}" in
     DRIVER_VERSION="r51p0"
     PKG_DEPENDS_TARGET+=" vulkan-wsi-layer vulkan-tools"
   ;;
-  RK3588)
-    DRIVER_VERSION="g13p0"
-  ;;
 esac
 
 case "${DISPLAYSERVER}" in
@@ -43,7 +40,7 @@ esac
 
 # new repo base from jeffycn mirror
 case "${DEVICE}" in
-  RK3326|RK3566|RK3576)
+  RK3326|RK3566|RK3576|H700)
     PKG_SITE="https://github.com/JeffyCN/mirrors"
     PKG_SHA256="54b8af924f582f7da7e120fbad4812a502cc7cc67f6d6ab061377cb403f3eb2d"
     PKG_VERSION="4233031d818e97a19e8a9cdbbd5c15795ededd93"
@@ -54,6 +51,18 @@ case "${DEVICE}" in
     PLATFORM=""
     ZIPDIRNAME="mirrors"
     PKG_PATCH_DIRS+=" next"
+    OPTS=" -Dwrappers=true "
+  ;;
+  RK3588)
+    PKG_SITE="https://github.com/ginkage/libmali-rockchip"
+    PKG_SHA256="1510b1fcd38726bbdc1058a8a6a126e90482220ffba4c9af4afb8745474d6167"
+    PKG_VERSION="6c5fda905bd5bfc3d0e6f12c0e1f35de48342d3d"
+    # zip format makes extract very fast (<1s). tgz takes 20 seconds to scan the whole file
+    PKG_URL="${PKG_SITE}/archive/${PKG_VERSION}.zip"
+    PKG_DEPENDS_TARGET+=" mesa vulkan-tools vulkan-headers vulkan-wsi-layer"
+    DRIVER_VERSION="g29p1"
+    PLATFORM=""
+    ZIPDIRNAME="libmali"
     OPTS=" -Dwrappers=true "
   ;;
   *)
@@ -96,19 +105,22 @@ post_makeinstall_target() {
   done
   patchelf --add-needed libmali.so.1 "${INSTALL}"/usr/lib*/libmali-hook.so.1
 
-  # x11 lib needed for some applications on the RK3588
-  if [ ${DEVICE} = "RK3588" ] && [ ${TARGET_ARCH} = "aarch64" ]; then
-      curl -Lo ${INSTALL}/usr/lib/libmali-${MALI_FAMILY}-${DRIVER_VERSION}-x11-gbm.so ${PKG_SITE}/raw/master/lib/aarch64-linux-gnu/libmali-${MALI_FAMILY}-${DRIVER_VERSION}-x11-gbm.so
-  fi
   # S922X - mali vulkan libs need moving
-  if [[ "${DEVICE}" =~ S922X|RK3326|RK3566|RK3576 ]] && [ "${ARCH}" = "aarch64" ]; then
+  if [[ "${DEVICE}" =~ S922X|RK3326|RK3566|RK3576|RK3588|H700 ]] && [ "${ARCH}" = "aarch64" ]; then
     mv "${INSTALL}"/usr/lib/mali/libMaliVulkan.* "${INSTALL}"/usr/lib/
   fi
-  if [[ "${DEVICE}" =~ RK3326|RK3566|RK3576 ]] && [ "${ARCH}" = "arm" ]; then
+  if [[ "${DEVICE}" =~ RK3326|RK3566|RK3576|RK3588|H700 ]] && [ "${ARCH}" = "arm" ]; then
     mv "${INSTALL}"/usr/lib32/mali/libMaliVulkan.* "${INSTALL}"/usr/lib32/
   fi
-  if [[ "${DEVICE}" =~ RK3326|RK3566|RK3576 ]]; then
+  if [[ "${DEVICE}" =~ RK3326|RK3566|RK3576|RK3588|H700 ]]; then
     rm -f "${INSTALL}"/etc/profile.d/mali-priority.sh
   fi
 
+  # H700 Mali-G31 has no AFBC; must run after patchelf, the script checks the exact file
+  if [ "${DEVICE}" = "H700" ] && [ "${ARCH}" = "aarch64" ]; then
+    python3 "${PKG_DIR}/scripts/patch-libmali-noafbc.py" "${INSTALL}/usr/lib/libmali.so.1.10.0"
+  fi
+  if [ "${DEVICE}" = "H700" ] && [ "${ARCH}" = "arm" ]; then
+    python3 "${PKG_DIR}/scripts/patch-libmali-noafbc.py" "${INSTALL}/usr/lib32/libmali.so.1.10.0"
+  fi
 }

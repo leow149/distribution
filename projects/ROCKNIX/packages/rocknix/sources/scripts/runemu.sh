@@ -115,7 +115,7 @@ function game_scope() {
                 echo 500 >/proc/self/oom_score_adj
                 exec systemd-run --scope --quiet --expand-environment=no --slice=games.slice --unit="${GAME_UNIT}" \
                         --description="${PLATFORM}: ${ROMNAME##*/}" -p StopPropagatedFrom=essway.service \
-                        -p TimeoutStopSec=5s -p TasksMax=infinity -p OOMPolicy=continue -- "$@"
+                        -p Wants=rocknix-game-mode.service -p TimeoutStopSec=5s -p TasksMax=infinity -p OOMPolicy=continue -- "$@"
         )
 }
 
@@ -300,9 +300,15 @@ case ${EMULATOR} in
     ${VERBOSE} && log $0 "Execute setsettings (${PLATFORM} ${ROMNAME} ${CORE} --controllers=${CONTROLLERCONFIG} --autosave=${AUTOSAVE} --snapshot=${SNAPSHOT})"
     (/usr/bin/setsettings.sh "${PLATFORM}" "${ROMNAME}" "${CORE}" --controllers="${CONTROLLERCONFIG}" --autosave="${AUTOSAVE}" --snapshot="${SNAPSHOT}" >${SET_SETTINGS_TMP})
 
+    LOWERDECK_ENABLED=$(get_setting "lowerdeck" "${PLATFORM}" "${ROMNAME##*/}")
+    BOTTOM_SCREEN_TYPE=$(get_setting rocknix.bottomscreen.type)
+    case "${BOTTOM_SCREEN_TYPE:-vc}" in
+      vc|vc_cc) ;;
+      *) LOWERDECK_ENABLED=0 ;;
+    esac
     ### Enable RetroArch Network Control for this session on dual-screen devices
     ### so the bottom-screen UI can forward save-state / load-state / resume commands.
-    if [ "${DEVICE_HAS_DUAL_SCREEN}" = "true" ]; then
+    if [ "${DEVICE_HAS_DUAL_SCREEN}" = "true" ] && [ "${LOWERDECK_ENABLED}" != "0" ]; then
       echo 'network_cmd_enable = "true"' >> "${RETROARCH_APPEND_CONFIG}"
       echo 'network_cmd_port = "55355"'  >> "${RETROARCH_APPEND_CONFIG}"
       echo 'savestate_thumbnail_enable = "true"' >> "${RETROARCH_APPEND_CONFIG}"
@@ -330,14 +336,13 @@ case ${EMULATOR} in
     fi
 
     ### Where the display can't rotate, RetroArch turns the picture in its output
-    ### pass (free) instead of sway copying every frame rotated. The output runs
+    ### pass (free) instead of KWin copying every frame rotated. The output runs
     ### unrotated during the game and is restored after it.
     if [ "${DEVICE_APP_ROTATION}" = "true" ]; then
       # A runemu that died without restoring the output would leave it at
       # "normal" and hide the real transform from the query below.
       app_rotation_reset_stale
-      eval "$(swaymsg -t get_outputs | jq -r '.[] | select(.focused == true and .current_mode != null) |
-        @sh "APPROT_OUTPUT=\(.name) APPROT_TRANSFORM=\(.transform) APPROT_W=\(.current_mode.width) APPROT_H=\(.current_mode.height)"')"
+      read -r APPROT_OUTPUT APPROT_W APPROT_H APPROT_TRANSFORM _ <<< "$(output_list | awk '$5 == "true" { print; exit }')"
       cfg_value() { sed -n "s/^${1} = \"\([0-9]*\)\"\$/\1/p" "${RETROARCH_APPEND_CONFIG}" | tail -n1; }
       APPROT_AR_IDX=$(cfg_value aspect_ratio_index)
       [ -z "${APPROT_AR_IDX}" ] && APPROT_AR_IDX=$(RETROARCH_APPEND_CONFIG=${RETROARCH_TEMP_CONFIG} cfg_value aspect_ratio_index)
@@ -349,12 +354,12 @@ case ${EMULATOR} in
         *)   APPROT_STEPS="" ;;
       esac
       # A custom viewport (index 23, also used by bezels) or a config ratio
-      # (20) is given for the rotated output: leave those to sway
+      # (20) is given for the rotated output: leave those to KWin
       case ${APPROT_AR_IDX}:${APPROT_W}:${APPROT_H} in
         20:*|23:*|*::*|*:|*[!0-9:]*) APPROT_STEPS="" ;;
       esac
       if [ -n "${APPROT_STEPS}" ] && [ -n "${APPROT_OUTPUT}" ]; then
-        # Undone if sway can't switch the output (see app_rotation_start below)
+        # Undone if KWin can't switch the output (see app_rotation_start below)
         cp "${RETROARCH_APPEND_CONFIG}" "${RETROARCH_APPEND_CONFIG}.approt"
         # Keep the game's (or the global) rotation setting on top of the panel's
         GAME_ROTATION=$(cfg_value video_rotation)
@@ -502,18 +507,6 @@ if [ "${DEVICE_MANGOHUD_SUPPORT}" == "true" ]; then
   fi
 fi
 
-### Sway hide cursor
-if echo "${UI_SERVICE}" | grep -q "sway"; then
-  HIDE_CURSOR=$(get_setting "rocknix.sway.hide_cursor" "${PLATFORM}" "${ROMNAME##*/}")
-  if [ "${HIDE_CURSOR}" = "1" ]; then
-    ${VERBOSE} && log $0 "Enabling sway hide_cursor"
-    swaymsg "seat * hide_cursor 1000"
-  else
-    ${VERBOSE} && log $0 "Disabling sway hide_cursor"
-    swaymsg "seat * hide_cursor 0"
-  fi
-fi
-
 scaling_setting() {
   get_setting "rocknix.scaling.$1" "${PLATFORM}" "${ROMNAME##*/}"
 }
@@ -545,11 +538,13 @@ if [ "${DEVICE_SCANOUT_SCALING}" = "true" ] && [ "${PLATFORM}" != "steam" ] && [
   scanout_claim
   trap scanout_reset EXIT
 
-  eval "$(swaymsg -t get_outputs | jq -r '
-    (.[] | select(.focused == true) |
-    "OUTPUT_W=\(.current_mode.width) OUTPUT_H=\(.current_mode.height) OUTPUT_TRANSFORM=\(.transform) OUTPUT_NAME=\(.name)"),
-    (first(.[] | select(.focused != true and .active == true)) | "OUTPUT2_NAME=\(.name)")
-  ')"
+  while read -r name w h transform focused; do
+    if [ "${focused}" = "true" ] && [ -z "${OUTPUT_NAME}" ]; then
+      OUTPUT_W=${w} OUTPUT_H=${h} OUTPUT_TRANSFORM=${transform} OUTPUT_NAME=${name}
+    elif [ -n "${name}" ] && [ -z "${OUTPUT2_NAME}" ]; then
+      OUTPUT2_NAME=${name}
+    fi
+  done <<< "$(output_list)"
 
   # Lines the plane has to rotate, the game's once it is scaled
   case ${OUTPUT_TRANSFORM} in
@@ -671,11 +666,17 @@ if [ -n "${APPROT_STEPS}" ]; then
     APPROT_PREV_TRAP=$(trap -p EXIT | sed "s/^trap -- '\(.*\)' EXIT$/\1/")
     trap "app_rotation_reset; ${APPROT_PREV_TRAP}" EXIT
   else
-    ${VERBOSE} && log $0 "App rotation: could not set ${APPROT_OUTPUT} to normal, sway keeps rotating"
+    ${VERBOSE} && log $0 "App rotation: could not set ${APPROT_OUTPUT} to normal, KWin keeps rotating"
     mv "${RETROARCH_APPEND_CONFIG}.approt" "${RETROARCH_APPEND_CONFIG}"
   fi
   rm -f "${RETROARCH_APPEND_CONFIG}.approt"
 fi
+
+if [ "${EMULATOR}" = "retroarch" ] && [ "${DEVICE_HAS_DUAL_SCREEN}" = "true" ] && [ "$(compositor)" = "kwin" ]; then
+  /usr/bin/vertical-check &
+fi
+
+es_freeze $$
 
 # If the rom is a shell script just execute it, useful for DOSBOX and ScummVM scan scripts
 if [[ "${ROMNAME}" == *".sh" ]] && [ ! "${PLATFORM}" = "ports" ] && [ ! "${PLATFORM}" = "windows" ]; then
@@ -692,6 +693,8 @@ fi
 ### Rotate the output back for the frontend
 app_rotation_reset
 
+es_thaw $$
+
 ### Switch back to performance mode to clean up
 performance
 
@@ -703,24 +706,16 @@ if [ -f "${SCANOUT_OWNER_FILE}" ]; then
   trap - EXIT
 fi
 
-### Disable touch on the secondary screen for dual screen devices
-if [[ "${DEVICE_HAS_DUAL_SCREEN}" == "true" ]]; then
-  # Disable touch events for Retroid Pocket devices to prevent focus loss
-  if [[ "${QUIRK_DEVICE}" == "Retroid Pocket 5" || "${QUIRK_DEVICE}" == "Retroid Pocket Flip2" || "${QUIRK_DEVICE}" == "Retroid Pocket Mini" || "${QUIRK_DEVICE}" == "Retroid Pocket Mini V2" ]]; then
-    swaymsg input "0:0:generic_ft5x06_(a0)" events disabled
-    swaymsg input "0:0:generic_ft5x06_(8d)" events disabled
-  fi
-fi
+kwin_vertical off
 
 ### Go back to system display mode , if we had specialized mode defined
 DISPLAY_MODE=$(get_setting "display_mode" "${PLATFORM}" "${ROMNAME##*/}")
 if [ ! -z "${DISPLAY_MODE}" ] && [ "${DISPLAY_MODE}" != "default" ]
 then
   DISPLAY_MODE=$(get_setting "system.display_mode")
-  DISPLAY_OUTPUT=$(/usr/bin/wlr-randr | awk 'NR==1{print $1;}')
   if [ -z "${DISPLAY_MODE}" ]; then
     # if we have no system mode use the displays preferred mode
-    /usr/bin/wlr-randr --output ${DISPLAY_OUTPUT} --preferred
+    output_set_mode preferred
   else
     # If we have user specifed system mode set that
     set_refresh_rate "${DISPLAY_MODE}"
@@ -771,9 +766,6 @@ then
     systemd-run --scope --quiet --expand-environment=no --slice=background.slice -- /usr/bin/run /usr/bin/cloud_backup
   fi
 fi
-
-# Restore sway hide_cursor
-swaymsg "seat * hide_cursor 1000"
 
 ${VERBOSE} && log $0 "Checking errors: ${ret_error} "
 ### ES shows /tmp/launch_error.log as a message when the game ends with 250.

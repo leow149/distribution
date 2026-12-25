@@ -77,14 +77,9 @@ steam_debug_print() {
   echo "VSYNC set to: ${VSYNC}"
 }
 
-steam_read_sway_geometry() {
-  eval "$(swaymsg -t get_outputs | jq -r '
-    .[] | select(.focused == true) |
-    "W=\(.current_mode.width) H=\(.current_mode.height) TRANSFORM=\(.transform) REFRESH=\(.current_mode.refresh // 60000)"
-  ')"
-  # Round to nearest (119990 mHz -> 120) to match the mode's integer vrefresh,
-  # which gamescope's -r must hit exactly or it falls back to the preferred mode.
-  REFRESH_HZ=$(((REFRESH + 500) / 1000))
+steam_read_output_geometry() {
+  read -r _ W H TRANSFORM _ <<< "$(output_list | awk '$5 == "true" { print; exit }')"
+  REFRESH_HZ=$(output_refresh)
 }
 
 steam_setup_environment() {
@@ -149,6 +144,7 @@ steam_scope_reexec_if_needed() {
       --expand-environment=no \
       -p TasksMax=infinity \
       -p OOMPolicy=continue \
+      -p Wants=rocknix-game-mode.service \
       -E _STEAM_SCOPE=1 \
       -E HOME="$HOME" \
       -E USER="$USER" \
@@ -159,15 +155,21 @@ steam_scope_reexec_if_needed() {
 
 steam_dual_screen_begin() {
   if [ "${DEVICE_HAS_DUAL_SCREEN}" = "true" ]; then
-    swaymsg 'seat seat1 fallback true'
-    PREFER_OUTPUT="--prefer-output $SDL_VIDEO_DISPLAY_PRIORITY"
+    # An external display is the main output while connected (output_monitor),
+    # and W/H/refresh above come from it.
+    local main=$(output_list | awk '$5 == "true" { print $1; exit }')
+    local prefer=${SDL_VIDEO_DISPLAY_PRIORITY}
+    case ",${prefer}," in
+      *",${main},"*) ;;
+      *) prefer=${main:+${main},}${prefer} ;;
+    esac
+    PREFER_OUTPUT="--prefer-output ${prefer}"
   fi
 }
 
-steam_dual_screen_end() {
-  if [ "${DEVICE_HAS_DUAL_SCREEN}" = "true" ]; then
-    swaymsg 'seat seat1 fallback false'
-  fi
+# With Cornerstone on the bottom screen, gamescope runs as a KWin window
+steam_nested() {
+  [ "${DEVICE_HAS_DUAL_SCREEN}" = "true" ] && systemctl -q is-active cornerstone
 }
 
 steam_arm64_binfmt_and_proton_prep() {
@@ -175,6 +177,10 @@ steam_arm64_binfmt_and_proton_prep() {
   echo 0 > /proc/sys/fs/binfmt_misc/box32
   echo 0 > /proc/sys/fs/binfmt_misc/box64
   rm "/storage/.local/share/Steam/compatibilitytools.d/compatibilitytool.vdf"
+  # x86 games load steamclient.so via ~/.steam/sdk64|sdk32, which the linuxarm64 client does not create.
+  mkdir -p /storage/.steam
+  ln -sfn /storage/.local/share/Steam/linux64 /storage/.steam/sdk64
+  ln -sfn /storage/.local/share/Steam/linux32 /storage/.steam/sdk32
 }
 
 steam_launch_bigpicture() {
@@ -205,9 +211,6 @@ steam_launch_bigpicture() {
     rotate_flags="--rotated-output-max-height ${rotate_max}"
   fi
 
-  # A blit rotates what the plane can't, and everything without plane rotation.
-  [ "${DEVICE_PRE_ROTATION}" = "true" ] && export GAMESCOPE_COMPOSITE_BLIT=1
-
   if [[ "$1" == *.desktop && -f "$1" && "$(basename "$1")" != "Steam.desktop" ]]; then
     local exec_line
     exec_line=$(grep -m1 '^Exec=' "$1" | cut -d'=' -f2-)
@@ -218,9 +221,23 @@ steam_launch_bigpicture() {
   touch "$gamescope_mode_file"
   unset MESA_LOADER_DRIVER_OVERRIDE
 
-  # drm gamescope backend needs wayland socket unset and compositor stopped
-  unset WAYLAND_DISPLAY
-  systemctl stop sway
+  local output_flags
+  if steam_nested; then
+    # KWin keeps both panels and rotates the window
+    case "${TRANSFORM}" in
+      90|270) read -r W H <<< "${H} ${W}" ;;
+    esac
+    force_orientation="normal"
+    output_flags="--backend wayland -f"
+  else
+    # A blit rotates what the plane can't, and everything without plane rotation.
+    [ "${DEVICE_PRE_ROTATION}" = "true" ] && export GAMESCOPE_COMPOSITE_BLIT=1
+
+    # drm gamescope backend needs wayland socket unset and compositor stopped
+    unset WAYLAND_DISPLAY
+    systemctl stop "$(compositor_service)"
+    output_flags="${PREFER_OUTPUT} --backend drm --force-orientation ${force_orientation} ${rotate_flags}"
+  fi
 
   if [ "${STEAM_FLAVOR}" = "arm64" ]; then
     export STEAM_COMPAT_GRAPHICS_PROVIDER=/storage/.local/share/fex-emu/RootFS/ArchLinux/graphics_provider.json
@@ -231,7 +248,7 @@ steam_launch_bigpicture() {
       rm -f "${steam_exit_code_file}"
       GAMESCOPE_MODE_SAVE_FILE="${gamescope_mode_file}" GAMESCOPE_FAKE_OUTPUT_MM=508x286 \
       LD_LIBRARY_PATH=/storage/.local/share/Steam/lib/aarch64-linux-gnu/ ${EMUPERF} \
-      gamescope $PREFER_OUTPUT -W "$W" -H "$H" -r "$REFRESH_HZ" --xwayland-count 2 --mangoapp --backend drm --force-orientation "${force_orientation}" ${rotate_flags} -e -- \
+      gamescope ${output_flags} -W "$W" -H "$H" -r "$REFRESH_HZ" --xwayland-count 2 --mangoapp -e -- \
       /bin/bash -c '
         exit_file="$1"
         shift
@@ -257,7 +274,7 @@ steam_launch_bigpicture() {
     steam_touch_calibration_begin "${force_orientation}"
     trap steam_touch_calibration_end EXIT
     GAMESCOPE_MODE_SAVE_FILE="${gamescope_mode_file}" GAMESCOPE_FAKE_OUTPUT_MM=508x286 ${EMUPERF} \
-      gamescope $PREFER_OUTPUT -W "$W" -H "$H" -r "$REFRESH_HZ" --xwayland-count 2 --backend drm --force-orientation "${force_orientation}" ${rotate_flags} -- \
+      gamescope ${output_flags} -W "$W" -H "$H" -r "$REFRESH_HZ" --xwayland-count 2 -- \
       FEX /usr/bin/steam -nobigpicture -noverifyfiles -nobootstrapupdate -skipinitialbootstrap -norepairfiles -noshaders ${game_uri:+"$game_uri"}
     steam_touch_calibration_end
     trap - EXIT

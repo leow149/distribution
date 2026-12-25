@@ -8,13 +8,12 @@ PKG_SITE="https://github.com/portare-ch/hakuX-lr"
 PKG_DEPENDS_TARGET="toolchain zlib"
 PKG_LONGDESC="hakuX libretro core"
 PKG_TOOLCHAIN="manual"
-PKG_VERSION="0.26.0"
-PKG_SHA256="2bb860d5c96698c091d99648b5ef0894064ab7e724899db21854fb2161980001"
-PKG_URL="${PKG_SITE}/releases/download/linux-v${PKG_VERSION}/hakux-${PKG_VERSION}-aarch64.tar.gz"
-PKG_SOURCE_DIR="hakux-${PKG_VERSION}"
+PKG_VERSION="0.39.1"
+PKG_SHA256="94829c40abd9e9f85bc95de2eca177fe4f8aa7bae7fb70331804216b3f0e9f52"
+PKG_URL="${PKG_SITE}/releases/download/linux-v${PKG_VERSION}/hakux-lr-${PKG_VERSION}-aarch64.tar.gz"
+PKG_SOURCE_DIR="hakux-lr-${PKG_VERSION}"
 
 makeinstall_target() {
   mkdir -p ${INSTALL}/usr/lib/libretro
-  cp -p ${PKG_BUILD}/lib/libretro/hakux_libretro.so ${PKG_BUILD}/lib/libretro/hakux_libretro.info \
-    ${INSTALL}/usr/lib/libretro
+  cp -p ${PKG_BUILD}/lib/libretro/hakux-lr_libretro.* ${INSTALL}/usr/lib/libretro
 }

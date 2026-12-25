@@ -8,9 +8,9 @@ PKG_SITE="http://www.mesa3d.org/"
 
 case ${DEVICE} in
   A133)
-    PKG_VERSION="01bab9302a6bf0a082c7ba8c49d74427cf10b0cf"
-    PKG_SHA256="680f41e90ef4c2f4bf53bc87139b14eb77e6c4d0002fc5441522e0857742430e"
-    PKG_URL="https://gitlab.freedesktop.org/mesa/mesa/-/archive/${PKG_VERSION}/mesa-${PKG_VERSION}.tar.gz"
+    PKG_VERSION="26.3.3"
+    PKG_SHA256="d3d4e83299296891fdbbe52481c69948a44d0b6d6b150abaa5fb9998968449b6"
+    PKG_URL="https://gitlab.freedesktop.org/mesa/mesa/-/archive/mesa-${PKG_VERSION}/mesa-mesa-${PKG_VERSION}.tar.gz"
     ;;
   *)
     PKG_VERSION="26.2.4"
