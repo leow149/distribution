@@ -16,6 +16,8 @@ case ${DEVICE} in
   A133)
     # v2.16.0; the archive lacks the submodules
     PKG_VERSION="87cc230066271910096e025cf07376dba6c361d8"
+    PKG_DEPENDS_TARGET+=" a133-suspend-firmware"
+    PKG_NEED_UNPACK+=" $(get_pkg_directory a133-suspend-firmware) ${SYSROOT_PREFIX}/usr/share/a133-suspend-firmware"
     PKG_URL="${PKG_SITE}.git"
     ;;
   H700)
@@ -48,6 +50,7 @@ make_target() {
 
   if [ "${DEVICE}" = "A133" ]; then
     ATF_AS="AS=${TARGET_KERNEL_PREFIX}gcc"
+    ATF_SUSPEND="SUNXI_AR100_FW_DIR=${SYSROOT_PREFIX}/usr/share/a133-suspend-firmware"
   fi
 
   CROSS_COMPILE="${TARGET_KERNEL_PREFIX}" LDFLAGS="" CFLAGS="" make PLAT=${ATF_PLATFORM} ${ATF_SUSPEND} ${ATF_AS} bl31
