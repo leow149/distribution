@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (C) 2026-present ROCKNIX (https://github.com/ROCKNIX)
+
+# The XR829 has no power while suspended and loses its Bluetooth firmware
+systemctl stop xr829-bt
