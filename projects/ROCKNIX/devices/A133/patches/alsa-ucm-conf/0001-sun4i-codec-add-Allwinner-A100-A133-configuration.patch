@@ -50,10 +50,17 @@ diff -ruN a/ucm2/Allwinner/sun50i-a100/HiFi.conf b/ucm2/Allwinner/sun50i-a100/Hi
 diff -ruN a/ucm2/conf.d/sun4i-codec/a100-audio-codec.conf b/ucm2/conf.d/sun4i-codec/a100-audio-codec.conf
 --- a/ucm2/conf.d/sun4i-codec/a100-audio-codec.conf
 +++ b/ucm2/conf.d/sun4i-codec/a100-audio-codec.conf
-@@ -0,0 +1,8 @@
+@@ -0,0 +1,15 @@
 +# UCM for Allwinner A100/A133 Codec
 +
 +Syntax 3
++
++# Used by alsactl at boot. Its generic defaults would lower the headphone
++# volume, and the change back pops in the speaker.
++BootSequence [
++	cset "name='Line Out Playback Switch' off"
++	cset "name='Headphone Playback Volume' 7"
++]
 +
 +SectionUseCase."HiFi" {
 +	File "/Allwinner/sun50i-a100/HiFi.conf"
