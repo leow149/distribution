@@ -86,7 +86,10 @@
     ZRAM_COMPRESSION_ALGO="lz4"
 
   # ZRAM Size
-    ZRAM_SWAP_SIZE="0"
+    ZRAM_SWAP_SIZE="512"
+
+  # Only swap when memory runs out (auto = 100), see rocknix-memory-manager
+    ZRAM_SWAPPINESS="1"
 
   # Disk Swap
     SWAP_FILE_SIZE="0"
