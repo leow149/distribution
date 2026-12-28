@@ -245,7 +245,7 @@ static const char *FRAG_SCANLINES =
     "    vec2 f = (center_dist - clamp(center_dist, -region_range, region_range)) * scale + 0.5;\n"
     "    vec2 mod_texel = texel_floored + f;\n"
     "    vec4 color = SWIZ(texture2D(u_texture, mod_texel / u_texture_size));\n"
-    "    float scan = mod(floor(gl_FragCoord.y), 2.0);\n"
+    "    float scan = mod(floor(FRAGPOS.y), 2.0);\n"
     "    color.rgb *= mix(1.0, 0.65, scan);\n"
     "    gl_FragColor = color;\n"
     "}\n";
@@ -270,13 +270,13 @@ static const char *FRAG_LCD3X =
     "    vec2 f = (center_dist - clamp(center_dist, -region_range, region_range)) * scale + 0.5;\n"
     "    vec2 mod_texel = texel_floored + f;\n"
     "    vec4 color = SWIZ(texture2D(u_texture, mod_texel / u_texture_size));\n"
-    "    float px = mod(floor(gl_FragCoord.x), 3.0);\n"
+    "    float px = mod(floor(FRAGPOS.x), 3.0);\n"
     "    vec3 col_r = vec3(0.75, 0.50, 0.50);\n"
     "    vec3 col_g = vec3(0.50, 0.75, 0.50);\n"
     "    vec3 col_b = vec3(0.50, 0.50, 0.75);\n"
     "    vec3 mask = mix(col_r, col_g, step(1.0, px));\n"
     "    mask = mix(mask, col_b, step(2.0, px));\n"
-    "    float py = mod(floor(gl_FragCoord.y), 3.0);\n"
+    "    float py = mod(floor(FRAGPOS.y), 3.0);\n"
     "    mask *= mix(0.7, 1.0, step(1.0, py));\n"
     "    color.rgb = min(color.rgb * mask * (4.0 / 3.0), vec3(1.0));\n"
     "    gl_FragColor = color;\n"
@@ -324,8 +324,8 @@ static const char *FRAG_LCD1X_NDS_COLOR =
     "              0.255, 0.645, 0.17,\n"
     "             -0.125, 0.255, 0.73) * colour,\n"
     "        vec3(1.0 / 1.91));\n"
-    "    float px = mod(floor(gl_FragCoord.x), 3.0);\n"
-    "    float py = mod(floor(gl_FragCoord.y), 3.0);\n"
+    "    float px = mod(floor(FRAGPOS.x), 3.0);\n"
+    "    float py = mod(floor(FRAGPOS.y), 3.0);\n"
     "    float gap = mix(0.80, 1.0, step(1.0, px)) * mix(0.80, 1.0, step(1.0, py));\n"
     "    colour *= gap;\n"
     "    vec3 col_r = vec3(1.0,  0.90, 0.90);\n"
@@ -357,6 +357,17 @@ static const char *FRAG_QUILEZ =
 // Shader program helpers
 // ---------------------------------------------------------------------------
 
+// Degrees by which SDL2's GLES2 renderer rotates the window's buffer
+static int buffer_rotation(void) {
+    static int rotation = -1;
+    if (rotation < 0) {
+        const char *rot = getenv("SDL_RENDER_WAYLAND_ROTATION");
+        rotation = (rot && !gl_renderer_desktop) ? atoi(rot) : 0;
+        if (rotation != 90 && rotation != 270) rotation = 0;
+    }
+    return rotation;
+}
+
 static GLuint make_gl_shader(GLenum type, const char *preamble, const char *src) {
     if (!p_glCreateShader) return 0;
     GLuint s = p_glCreateShader(type);
@@ -381,9 +392,14 @@ static GLuint make_gl_program(const char *vert_src, const char *frag_src) {
     const char *vpreamble = gl_renderer_desktop
         ? "#version 120\n#define SWIZ(c) (c)\n"
         : "#define SWIZ(c) (c).bgra\n";
-    const char *fpreamble = gl_renderer_desktop
-        ? "#version 120\n#define SWIZ(c) (c)\n"
-        : "#define SWIZ(c) (c).bgra\n";
+    // FRAGPOS is the pixel position in the picture as the player sees it
+    char fpreamble[192];
+    if (buffer_rotation() == 90)
+        snprintf(fpreamble, sizeof(fpreamble), "%s#define FRAGPOS vec2(gl_FragCoord.y, %d.0 - gl_FragCoord.x)\n", vpreamble, phys_height);
+    else if (buffer_rotation() == 270)
+        snprintf(fpreamble, sizeof(fpreamble), "%s#define FRAGPOS vec2(%d.0 - gl_FragCoord.y, gl_FragCoord.x)\n", vpreamble, phys_width);
+    else
+        snprintf(fpreamble, sizeof(fpreamble), "%s#define FRAGPOS gl_FragCoord\n", vpreamble);
     const char *fbody     = frag_src;
     if (gl_renderer_desktop &&
             strncmp(frag_src, FRAG_ES_PREFIX, sizeof(FRAG_ES_PREFIX) - 1) == 0)
@@ -461,6 +477,17 @@ static int run_shader_copy(SDL_Renderer *r, SDL_Texture *texture,
 
     if (gl_w < 32 || gl_h < 32) goto fallback;
 
+    // Follow the rotation of the window's buffer
+    const int rotation = buffer_rotation();
+    int vp_x = gl_x, vp_y = gl_y, vp_w = gl_w, vp_h = gl_h;
+    if (rotation) {
+        int top = out_h - gl_y - gl_h;
+        vp_x = (rotation == 90) ? top : gl_y;
+        vp_y = (rotation == 90) ? gl_x : out_w - gl_x - gl_w;
+        vp_w = gl_h;
+        vp_h = gl_w;
+    }
+
     // Bind source texture to GL_TEXTURE_2D via SDL
     GLfloat texw = 1.0f, texh = 1.0f;
     if (SDL_GL_BindTexture(texture, &texw, &texh) != 0) {
@@ -483,7 +510,7 @@ static int run_shader_copy(SDL_Renderer *r, SDL_Texture *texture,
     p_glDisable(GL_BLEND);
     p_glDisable(GL_SCISSOR_TEST);
 
-    p_glViewport(gl_x, gl_y, gl_w, gl_h);
+    p_glViewport(vp_x, vp_y, vp_w, vp_h);
     p_glUseProgram(shader_program);
     if (loc_texture >= 0) p_glUniform1i(loc_texture, 0);
     if (loc_texture_size >= 0)
@@ -509,6 +536,14 @@ static int run_shader_copy(SDL_Renderer *r, SDL_Texture *texture,
         -1.0f,  1.0f,  u0, v0,   // top-left     -> texture top-left
          1.0f,  1.0f,  u1, v0,   // top-right    -> texture top-right
     };
+
+    if (rotation) {
+        for (int i = 0; i < 16; i += 4) {
+            GLfloat x = verts[i], y = verts[i + 1];
+            verts[i]     = (rotation == 90) ? -y : y;
+            verts[i + 1] = (rotation == 90) ? x : -x;
+        }
+    }
 
     p_glBindBuffer(GL_ARRAY_BUFFER, 0);
     p_glEnableVertexAttribArray(0);

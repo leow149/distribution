@@ -99,6 +99,12 @@ fi
 		sed -i '/^VerticalSync =/c\VerticalSync = False' ${CONF_DIR}/${PPSSPP_INI}
 	fi
 
+  #Low latency display shows only the newest frame and drops the others, which
+  #costs up to a quarter of them when KWin shows the game's buffers directly
+	if [ "${DEVICE_APP_ROTATION}" = "true" ]; then
+		sed -i '/^LowLatencyPresent =/c\LowLatencyPresent = False' ${CONF_DIR}/${PPSSPP_INI}
+	fi
+
   #Clock Speed
 	if [ "${CLOCK_SPEED}" = "222" ]; then
 		sed -i '/^CPUSpeed =/c\CPUSpeed = 222' ${CONF_DIR}/${PPSSPP_INI}

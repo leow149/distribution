@@ -672,6 +672,21 @@ if [ -n "${APPROT_STEPS}" ]; then
   rm -f "${RETROARCH_APPEND_CONFIG}.approt"
 fi
 
+# PPSSPP (through Mesa) and DraStic (through SDL2) draw their picture turned
+# and tell KWin about it, so the output keeps its rotation
+if [ "${DEVICE_APP_ROTATION}" = "true" ]; then
+  case "${EMULATOR}" in
+    ppsspp*|drastic*)
+      read -r _ _ _ APPROT_TRANSFORM _ <<< "$(output_list | awk '$5 == "true" { print; exit }')"
+      # They want the angle of the picture, output_list has that of the panel
+      case "${EMULATOR}:${APPROT_TRANSFORM}" in
+        ppsspp*:90|ppsspp*:180|ppsspp*:270) export MESA_VK_WSI_WL_OUTPUT_TRANSFORM=$(( 360 - APPROT_TRANSFORM )) ;;
+        drastic*:90|drastic*:270)           export SDL_RENDER_WAYLAND_ROTATION=$(( 360 - APPROT_TRANSFORM )) ;;
+      esac
+      ;;
+  esac
+fi
+
 if [ "${EMULATOR}" = "retroarch" ] && [ "${DEVICE_HAS_DUAL_SCREEN}" = "true" ] && [ "$(compositor)" = "kwin" ]; then
   /usr/bin/vertical-check &
 fi
