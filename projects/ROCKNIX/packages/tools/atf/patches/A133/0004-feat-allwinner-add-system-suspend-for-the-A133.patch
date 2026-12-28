@@ -14,15 +14,18 @@ without that system suspend is not offered. If the firmware doesn't answer,
 the call is refused.
 
 The system counter stands still while its clock is off, so move it forward
-by the time that passed on the RTC.
+by the time that passed. The RTC only counts seconds, and its alarm always
+wakes the system at the start of one, which adds half a second per suspend
+on average. So measure the time with the R_TIMER, which runs from the same
+32768 Hz crystal, and use the RTC for its overflows.
 ---
  plat/allwinner/common/allwinner-common.mk     |   6 +
  plat/allwinner/common/include/sunxi_private.h |  15 +-
- plat/allwinner/common/sunxi_native_pm.c       |  55 +++++-
+ plat/allwinner/common/sunxi_native_pm.c       |  55 +++-
  plat/allwinner/common/sunxi_pm.c              |  15 +-
- plat/allwinner/sun50i_a133/platform.mk        |  11 ++
- plat/allwinner/sun50i_a133/sunxi_suspend.c    | 181 ++++++++++++++++++
- 6 files changed, 274 insertions(+), 9 deletions(-)
+ plat/allwinner/sun50i_a133/platform.mk        |  11 +
+ plat/allwinner/sun50i_a133/sunxi_suspend.c    | 254 ++++++++++++++++++
+ 6 files changed, 347 insertions(+), 9 deletions(-)
  create mode 100644 plat/allwinner/sun50i_a133/sunxi_suspend.c
 
 diff --git a/plat/allwinner/common/allwinner-common.mk b/plat/allwinner/common/allwinner-common.mk
@@ -227,10 +230,10 @@ index f2cf0f229..554ad85e2 100644
 +endif
 diff --git a/plat/allwinner/sun50i_a133/sunxi_suspend.c b/plat/allwinner/sun50i_a133/sunxi_suspend.c
 new file mode 100644
-index 000000000..08f86ded0
+index 000000000..86c51e7ce
 --- /dev/null
 +++ b/plat/allwinner/sun50i_a133/sunxi_suspend.c
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,254 @@
 +/*
 + * Copyright (c) 2026, ARM Limited and Contributors. All rights reserved.
 + *
@@ -286,12 +289,23 @@ index 000000000..08f86ded0
 +#define RTC_DAY_REG		U(0x07000010)
 +#define RTC_HMS_REG		U(0x07000014)
 +
++/* Counts down at 32768 Hz, from the same crystal as the RTC. */
++#define R_TIMER_GATE_REG	U(0x0701011c)
++#define R_TIMER_GATE_RESET	(BIT_32(16) | BIT_32(0))
++#define R_TIMER_CTRL_REG	U(0x07020010)
++#define R_TIMER_CTRL_RELOAD	BIT_32(1)
++#define R_TIMER_CTRL_EN		BIT_32(0)
++#define R_TIMER_INTERVAL_REG	U(0x07020014)
++#define R_TIMER_VALUE_REG	U(0x07020018)
++#define LOSC_HZ			U(32768)
++
 +#define SYSCNT_CTRL_REG		U(0x08120000)
 +#define SYSCNT_LO_REG		U(0x08120008)
 +#define SYSCNT_HI_REG		U(0x0812000c)
 +
 +static uint64_t saved_count;
 +static uint32_t saved_seconds;
++static uint32_t saved_timer;
 +
 +static uint32_t rtc_seconds(void)
 +{
@@ -304,6 +318,61 @@ index 000000000..08f86ded0
 +
 +	return (day & 0xffffU) * 86400U + ((hms >> 16) & 0x1fU) * 3600U +
 +	       ((hms >> 8) & 0x3fU) * 60U + (hms & 0x3fU);
++}
++
++/* The counter runs on another clock than the bus. */
++static uint32_t r_timer_read(void)
++{
++	uint32_t val, prev = mmio_read_32(R_TIMER_VALUE_REG);
++
++	for (unsigned int i = 0U; i < 10U; i++) {
++		val = mmio_read_32(R_TIMER_VALUE_REG);
++		if (val == prev) {
++			break;
++		}
++		prev = val;
++	}
++
++	return prev;
++}
++
++static void r_timer_start(void)
++{
++	mmio_write_32(R_TIMER_GATE_REG, R_TIMER_GATE_RESET);
++	mmio_write_32(R_TIMER_CTRL_REG, 0U);
++	udelay(100);
++	mmio_write_32(R_TIMER_INTERVAL_REG, UINT32_MAX);
++	mmio_write_32(R_TIMER_CTRL_REG, R_TIMER_CTRL_RELOAD | R_TIMER_CTRL_EN);
++	udelay(200);
++}
++
++static void r_timer_stop(void)
++{
++	mmio_write_32(R_TIMER_CTRL_REG, 0U);
++	mmio_write_32(R_TIMER_GATE_REG, 0U);
++}
++
++/*
++ * Time asleep in units of 1/32768 s. The RTC only counts seconds, and an alarm
++ * always wakes the system at the start of one. The timer has the resolution,
++ * but wraps after 36 hours: let the RTC tell how often. If they still don't
++ * agree, the timer didn't run.
++ */
++static uint64_t sleep_ticks(uint32_t seconds, uint32_t timer)
++{
++	const uint64_t rtc = (uint64_t)seconds * LOSC_HZ;
++	uint64_t ticks = (rtc & ~(uint64_t)UINT32_MAX) | timer;
++	uint64_t diff;
++
++	if (ticks > rtc + BIT_64(31) && ticks >= BIT_64(32)) {
++		ticks -= BIT_64(32);
++	} else if (ticks + BIT_64(31) < rtc) {
++		ticks += BIT_64(32);
++	}
++
++	diff = (ticks > rtc) ? ticks - rtc : rtc - ticks;
++
++	return (diff <= LOSC_HZ + LOSC_HZ / 64U) ? ticks : rtc;
 +}
 +
 +/* SRAM A2 is mapped cacheable, and the AR100 doesn't see our caches. */
@@ -372,7 +441,9 @@ index 000000000..08f86ded0
 +/* Called with the data cache off and flushed. */
 +void sunxi_sys_suspend_prepare(uintptr_t entry)
 +{
++	r_timer_start();
 +	saved_seconds = rtc_seconds();
++	saved_timer = r_timer_read();
 +	saved_count = read_cntpct_el0();
 +
 +	mmio_write_32(MBOX_ENTRY, (uint32_t)entry);
@@ -385,6 +456,7 @@ index 000000000..08f86ded0
 +{
 +	const uint64_t freq = plat_get_syscnt_freq2();
 +	uint64_t count, slept;
++	uint32_t seconds, timer;
 +
 +	/* The firmware is done, and nobody feeds its watchdog any more. */
 +	mmio_write_32(R_WDOG_MODE_REG, R_WDOG_OFF);
@@ -393,13 +465,17 @@ index 000000000..08f86ded0
 +	/*
 +	 * The system counter stood still or started over while its supply or
 +	 * clock was off, but the OS expects it to go on during suspend. Take
-+	 * the time from the RTC, unless they agree within its resolution.
-+	 * CNTFRQ_EL0 isn't set up yet.
++	 * the time from the R_TIMER and the RTC, unless they agree within a
++	 * millisecond. CNTFRQ_EL0 isn't set up yet.
 +	 */
-+	slept = (uint64_t)(rtc_seconds() - saved_seconds) * freq;
++	seconds = rtc_seconds() - saved_seconds;
++	timer = saved_timer - r_timer_read();
++	slept = sleep_ticks(seconds, timer);
++	slept = (slept / LOSC_HZ) * freq + (slept % LOSC_HZ) * freq / LOSC_HZ;
 +	count = read_cntpct_el0();
++	r_timer_stop();
 +	if (count < saved_count ||
-+	    count - saved_count + freq < slept) {
++	    count - saved_count + freq / 1000U < slept) {
 +		count = saved_count + slept;
 +		mmio_write_32(SYSCNT_CTRL_REG, 0U);
 +		mmio_write_32(SYSCNT_LO_REG, (uint32_t)count);
