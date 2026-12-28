@@ -681,7 +681,8 @@ if [ "${DEVICE_APP_ROTATION}" = "true" ]; then
       # They want the angle of the picture, output_list has that of the panel
       case "${EMULATOR}:${APPROT_TRANSFORM}" in
         ppsspp*:90|ppsspp*:180|ppsspp*:270) export MESA_VK_WSI_WL_OUTPUT_TRANSFORM=$(( 360 - APPROT_TRANSFORM )) ;;
-        drastic*:90|drastic*:270)           export SDL_RENDER_WAYLAND_ROTATION=$(( 360 - APPROT_TRANSFORM )) ;;
+        # Only SDL2's GLES2 renderer can rotate, and it would take the desktop GL one
+        drastic*:90|drastic*:270)           export SDL_RENDER_DRIVER=opengles2 SDL_RENDER_WAYLAND_ROTATION=$(( 360 - APPROT_TRANSFORM )) ;;
       esac
       ;;
   esac
