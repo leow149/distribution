@@ -74,7 +74,7 @@
     FIRMWARE=""
 
   # Additional packages to install
-    ADDITIONAL_PACKAGES="a133-firmware xr829-bt"
+    ADDITIONAL_PACKAGES="a133-firmware"
 
   # Debug tty path
     DEBUG_TTY="/dev/ttyS0"
