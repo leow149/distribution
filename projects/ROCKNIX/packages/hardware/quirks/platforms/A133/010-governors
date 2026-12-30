@@ -5,3 +5,10 @@
 cat <<EOF >/storage/.config/profile.d/010-governors
 CPU_FREQ=("/sys/devices/system/cpu/cpufreq/policy0")
 EOF
+
+### The clock follows the load faster than with ondemand, and only schedutil
+### can go to the highest clock as soon as a game wakes up (the boost slider).
+. /etc/profile.d/001-functions
+if [ -z "$(get_setting system.cpugovernor)" ]; then
+  set_setting system.cpugovernor schedutil
+fi

@@ -107,6 +107,10 @@ function game_scope() {
                 "$@"
                 return
         fi
+        # input_sense decides with the slider whether this has an effect
+        if [ -n "${DEVICE_BOOST_SWITCH}" ] && uclampset -m 1024 true 2>/dev/null; then
+                set -- uclampset -m 1024 "$@"
+        fi
         systemctl reset-failed "${GAME_UNIT}.scope" 2>/dev/null
         systemctl thaw games.slice 2>/dev/null
         GAME_OOM_KILLS=$(game_oom_kills)

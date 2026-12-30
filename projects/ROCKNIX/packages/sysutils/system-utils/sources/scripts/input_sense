@@ -40,6 +40,10 @@ FUNCTION_POWER_PRESSED_EVENT='*(KEY_POWER), value 1'
 FUNCTION_LID_OPEN_EVENT='*(SW_LID), value 0'
 FUNCTION_LID_CLOSE_EVENT='*(SW_LID), value 1'
 
+### Some devices have a slider for the CPU boost.
+FUNCTION_BOOST_OFF_EVENT='*('${DEVICE_BOOST_SWITCH:-none}'), value 0'
+FUNCTION_BOOST_ON_EVENT='*('${DEVICE_BOOST_SWITCH:-none}'), value 1'
+
 ### Define matching function hotkeys from controller values, but allow them to be overridden in system.cfg.
 KEYA_MODIFIER=$(get_setting key.function.a)
 [ -z "${KEYA_MODIFIER}" ] && KEYA_MODIFIER="${DEVICE_FUNC_KEYA_MODIFIER}"
@@ -352,8 +356,33 @@ touch_grab() {
   done
 }
 
+### Allow the clocks above DEVICE_BOOST_MIN, and go to the highest one as soon
+### as a game wakes up (runemu.sh asks for that) instead of measuring load first.
+set_boost() {
+  local CPU=/sys/devices/system/cpu/cpufreq/policy0
+  ${DEBUG} && log $0 "CPU boost: ${1}"
+  if [ "${1}" = 1 ]; then
+    cat ${CPU}/cpuinfo_max_freq >${CPU}/scaling_max_freq
+    echo 1024 2>/dev/null >/proc/sys/kernel/sched_util_clamp_min || :
+  else
+    echo "${DEVICE_BOOST_MIN}" >${CPU}/scaling_max_freq
+    echo 0 2>/dev/null >/proc/sys/kernel/sched_util_clamp_min || :
+  fi
+}
+
+### evtest only reports changes, so read the position of the slider once.
+init_boost() {
+  [ -z "${DEVICE_BOOST_SWITCH}" ] && return
+  for DEV in "${INPUT_DEVICES[@]}"; do
+    evtest --query "${DEV}" EV_SW "${DEVICE_BOOST_SWITCH}"
+    [ $? = 10 ] && set_boost 1 && return
+  done
+  set_boost 0
+}
+
 pkill -f '^evtest --grab'
 get_devices
+init_boost
 
 # If the input devices change, it may be a new controller
 # so handle it here.
@@ -465,6 +494,12 @@ set +e
       (${FUNCTION_LID_OPEN_EVENT})
         ${DEBUG} && log $0 "${FUNCTION_LID_OPEN_EVENT}: Open"
         /usr/bin/rocknix-fake-suspend lid open &
+      ;;
+      (${FUNCTION_BOOST_ON_EVENT})
+        set_boost 1
+      ;;
+      (${FUNCTION_BOOST_OFF_EVENT})
+        set_boost 0
       ;;
     esac
 
