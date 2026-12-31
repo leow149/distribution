@@ -1,0 +1,82 @@
+name: A133 release
+
+# Builds the A133 images from scratch, signs their build provenance and puts
+# them into a draft release. Started by pushing a tag a133-*, no build cache
+# and no files from outside of this run other than the package sources and the
+# ROCKNIX build container.
+on:
+  push:
+    tags:
+      - 'a133-*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a133-release
+
+jobs:
+  build:
+    name: Build
+    uses: ./.github/workflows/build-device.yml
+    with:
+      PROJECT: ROCKNIX
+      DEVICE: A133
+      OWNER_LC: rocknix
+      NIGHTLY: "no"
+      OFFICIAL: "no"
+
+  release:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: ROCKNIX-*-A133-*
+          merge-multiple: true
+
+      - name: Check the files
+        id: files
+        run: |
+          sha256sum ROCKNIX-A133.* | tee files.txt
+          for f in ROCKNIX-A133.*.sha256; do
+            [ "$(awk '{print $1}' "$f")" = "$(sha256sum "${f%.sha256}" | awk '{print $1}')" ]
+          done
+          VERSION=$(ls ROCKNIX-A133.aarch64-*.tar | sed 's/.*-\([0-9]\{8\}\)\.tar$/\1/')
+          [[ "$VERSION" =~ ^[0-9]{8}$ ]]
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Sign the build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: |
+            ROCKNIX-A133.*.tar
+            ROCKNIX-A133.*.img.gz
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.files.outputs.version }}
+        run: |
+          cat > notes.md <<EOF
+          Unofficial ROCKNIX test version for the TrimUI Smart Pro (Allwinner A133 Plus). It isn't made or supported
+          by the ROCKNIX team, please don't report problems with it there.
+
+          - \`.img.gz\`: write it to an SD card. The internal storage isn't written, without the card the stock system starts.
+          - \`.tar\`: update for an installed version, also available in the menu under the updates.
+          - The first start copies the Wi-Fi and Bluetooth firmware from the stock system of the device.
+
+          GitHub built these files from commit ${GITHUB_SHA}, see the
+          [build log](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). To check that a file is
+          unchanged and comes from this build:
+
+              gh attestation verify FILE --repo ${GITHUB_REPOSITORY}
+          EOF
+          gh release create "$GITHUB_REF_NAME" ROCKNIX-A133.* --verify-tag --draft --prerelease \
+            --title "TrimUI Smart Pro test version $VERSION" --notes-file notes.md
