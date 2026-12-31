@@ -1,0 +1,55 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (C) 2026-present ROCKNIX (https://github.com/ROCKNIX)
+
+# There is no permission to distribute the XR829 firmware, so copy it from the
+# stock system on the internal storage, which is only read. Without a stock
+# system, put the four files into the directory below by hand.
+
+DEST=/storage/.config/firmware/xr829
+RUN=/run/kernel-overlays/firmware/xr829
+STOCK=/run/xr829-stock
+FILES="boot_xr829.bin fw_xr829.bin sdd_xr829.bin fw_xr829_bt.bin"
+
+log() {
+  echo "xr829-firmware: $*" >/dev/kmsg
+}
+
+fail() {
+  log "$*, no Wi-Fi and Bluetooth"
+  exit 1
+}
+
+complete() {
+  for f in ${FILES}; do
+    [ -s "${1}/${f}" ] || return 1
+  done
+}
+
+if ! complete ${DEST}; then
+  DEV=$(blkid -t PARTLABEL=rootfs -o device | head -n 1)
+  [ -n "${DEV}" ] || fail "no stock system found"
+
+  rm -rf ${DEST}.new
+  mkdir -p ${STOCK} ${DEST}.new
+  mount -t ext4 -o ro,noload ${DEV} ${STOCK} || fail "can't read the stock system"
+  for f in ${FILES}; do
+    cp ${STOCK}/lib/firmware/${f} ${DEST}.new/
+  done
+  umount ${STOCK}
+  rmdir ${STOCK}
+  complete ${DEST}.new || fail "firmware missing in the stock system"
+
+  sync
+  rm -rf ${DEST}
+  mv ${DEST}.new ${DEST}
+  log "copied from ${DEV}"
+fi
+
+# Fast Wi-Fi with WPA3. Other firmware versions stay as they are.
+if ! grep -q XRMFPBA1 ${DEST}/fw_xr829.bin; then
+  python3 /usr/lib/xr829-firmware/patch-xr829-mfp-ba.py ${DEST}/fw_xr829.bin >/dev/kmsg 2>&1
+fi
+
+mkdir -p ${RUN}
+ln -sf ${DEST}/* ${RUN}/

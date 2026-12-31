@@ -101,7 +101,7 @@ elif [ "${DEVICE}" = "SM8250" -o "${DEVICE}" = "H700" -o "${DEVICE}" = "SM8650" 
   PKG_DEPENDS_UNPACK+=" kernel-firmware"
 fi
 
-# A133 builds the GPU and Wi-Fi firmware into the kernel.
+# A133 builds the GPU firmware into the kernel.
 if [ "${DEVICE}" = "A133" ]; then
   PKG_DEPENDS_UNPACK+=" a133-firmware"
 fi
@@ -258,10 +258,9 @@ pre_make_target() {
     ${PKG_BUILD}/scripts/config --set-str CONFIG_EXTRA_FIRMWARE_DIR "external-firmware"
   elif [ "${TARGET_ARCH}" = "aarch64" -a "${DEVICE}" = "A133" ]; then
     mkdir -p ${PKG_BUILD}/external-firmware
-      cp -a $(get_pkg_directory a133-firmware)/sources/firmware/{powervr,xr829} ${PKG_BUILD}/external-firmware
-      python3 $(get_pkg_directory a133-firmware)/sources/patch-xr829-mfp-ba.py ${PKG_BUILD}/external-firmware/xr829/fw_xr829.bin || die "XR829 firmware not patched"
+      cp -a $(get_pkg_directory a133-firmware)/sources/firmware/powervr ${PKG_BUILD}/external-firmware
 
-    FW_LIST="$(find ${PKG_BUILD}/external-firmware -type f ! -name 'fw_xr829_bt.bin' ! -name 'etf_xr829.bin' | sed 's|.*external-firmware/||' | sort | xargs)"
+    FW_LIST="$(find ${PKG_BUILD}/external-firmware -type f | sed 's|.*external-firmware/||' | sort | xargs)"
 
     ${PKG_BUILD}/scripts/config --set-str CONFIG_EXTRA_FIRMWARE "${FW_LIST}"
     ${PKG_BUILD}/scripts/config --set-str CONFIG_EXTRA_FIRMWARE_DIR "external-firmware"

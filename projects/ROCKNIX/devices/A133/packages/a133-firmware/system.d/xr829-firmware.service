@@ -1,0 +1,13 @@
+[Unit]
+Description=XR829 firmware from the stock system
+DefaultDependencies=no
+Before=systemd-udev-trigger.service sysinit.target
+ConditionPathIsReadWrite=/storage
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/xr829-firmware/xr829-firmware
+
+[Install]
+WantedBy=sysinit.target

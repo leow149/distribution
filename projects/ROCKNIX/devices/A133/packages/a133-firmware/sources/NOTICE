@@ -8,16 +8,9 @@ powervr/rogue_22.102.54.38_v1.fw
   "powervr", commit 8a58f81). Distributed under the terms in
   LICENSE.powervr (copied from that repository).
 
-xr829/boot_xr829.bin, fw_xr829.bin, sdd_xr829.bin,
-xr829/fw_xr829_bt.bin
-  XRadio XR829 Wi-Fi and Bluetooth firmware, taken from /lib/firmware of the
-  TrimUI Smart Pro stock firmware. Vendor (XRadio/Allwinner) binaries with
-  no licence file shipped alongside them; no redistribution terms are known.
-  They are only carried here for development on the port's own devices and
-  must not be published (or the package must download them from a source
-  with clear terms) before a public release.
-
-  The build changes its copy of fw_xr829.bin with patch-xr829-mfp-ba.py
-  (block ack with management frame protection, i.e. A-MPDU with WPA3). The
-  file here is the unmodified vendor version; patch-xr829-mfp-ba.S is the
-  source of the added code.
+The XR829 Wi-Fi and Bluetooth firmware is not included, as there are no known
+terms for its distribution. The service xr829-firmware copies it from the
+stock system of the device to /storage/.config/firmware/xr829 and changes the
+copy of fw_xr829.bin with patch-xr829-mfp-ba.py (block ack with management
+frame protection, i.e. A-MPDU with WPA3); patch-xr829-mfp-ba.S is the source
+of the added code.
