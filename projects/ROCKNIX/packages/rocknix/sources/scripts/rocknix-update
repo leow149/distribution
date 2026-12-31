@@ -9,12 +9,43 @@ FORCE="$(get_setting updates.force)"
 
 ENDPOINT_URL="https://update.rocknix.org"
 
+# Devices that aren't part of the ROCKNIX releases get their updates from the
+# releases of a GitHub repository, tagged with the version.
+case "${HW_DEVICE}" in
+    A133) GITHUB_REPO="leow149/distribution" ;;
+esac
+
 MACHINEIDFILE=/storage/.cache/systemd-machine-id
 USERID=$(cat ${MACHINEIDFILE})
+
+# List the updates in the GitHub releases as "version URL", newest first.
+github_updates() {
+    curl -s -S -f -L "https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=30" | \
+        jq -r --arg device "${HW_DEVICE}.${HW_ARCH}" '.[] | select(.draft | not) | .assets[] | .browser_download_url as $url
+            | .name | capture("^ROCKNIX-(?<device>.+)-(?<version>[0-9]{8})\\.tar$")
+            | select(.device == $device) | "\(.version) \($url)"' | sort -r
+}
+
+# Print the URL of the newest update, or of the version given.
+github_check_update() {
+    case "${1}" in
+        [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9])
+            github_updates | awk -v want="${1}" '$1 == want {print $2; exit}' ;;
+        1)
+            github_updates | awk 'NR == 1 {print $2}' ;;
+        *)
+            github_updates | awk -v have="${OS_VERSION}" 'NR == 1 && $1 > have {print $2}' ;;
+    esac
+}
 
 # Function to check for an update. It returns a URL if an update is available.
 check_update() {
     custom_force="${1:-$FORCE}"
+
+    if [ -n "${GITHUB_REPO}" ]; then
+        github_check_update "${custom_force}"
+        return
+    fi
 
     update_url=$(curl -s -S -X POST \
         -F "OS=${OS_NAME}" \
@@ -33,6 +64,11 @@ check_update() {
 
 # Function to get list of releases
 get_releases() {
+    if [ -n "${GITHUB_REPO}" ]; then
+        github_updates | awk '{print $1}'
+        return
+    fi
+
     releases=$(curl -s -S -X POST \
         -F "OS=${OS_NAME}" \
         -F "ARCH=${HW_ARCH}" \
@@ -60,7 +96,7 @@ check_disk_space() {
 download_file() {
     url=$1
     destination=$2
-    curl --progress-bar -S -L "$url" -o "$destination"
+    curl --progress-bar -S -f -L "$url" -o "$destination"
     return $?
 }
 
@@ -99,9 +135,10 @@ main_update() {
 
     # Download the update file.
     echo "Downloading update file..."
-    download_file "$update_url" "$update_file"
+    download_file "$update_url" "${update_file}.part"
     if [ $? -ne 0 ]; then
         echo "Failed to download update file."
+        rm -f "${update_file}.part"
         exit 1
     fi
 
@@ -111,21 +148,23 @@ main_update() {
     download_file "$checksum_url" "$checksum_file"
     if [ $? -ne 0 ]; then
         echo "Failed to download checksum file."
-        rm -f "$update_file"
+        rm -f "${update_file}.part"
         exit 1
     fi
 
     # Verify checksum.
     echo "Verifying the downloaded update..."
     expected_checksum=$(awk '{print $1}' "$checksum_file")
-    actual_checksum=$(sha256sum "$update_file" | awk '{print $1}')
+    actual_checksum=$(sha256sum "${update_file}.part" | awk '{print $1}')
     if [ "$expected_checksum" = "$actual_checksum" ]; then
         echo "Checksum verified successfully. Reboot to apply the update."
         set_setting updates.force 0
         sync
+        mv "${update_file}.part" "$update_file"
+        sync
     else
         echo "Checksum verification failed. Removing downloaded files."
-        rm -f "$update_file" "$checksum_file"
+        rm -f "${update_file}.part" "$checksum_file"
         exit 1
     fi
 }
