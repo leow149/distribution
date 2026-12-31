@@ -19,6 +19,9 @@ jobs:
   build:
     name: Build
     uses: ./.github/workflows/build-device.yml
+    permissions:
+      actions: write
+      contents: read
     with:
       PROJECT: ROCKNIX
       DEVICE: A133
