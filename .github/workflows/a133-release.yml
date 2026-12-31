@@ -71,6 +71,7 @@ jobs:
           - \`.img.gz\`: write it to an SD card. The internal storage isn't written, without the card the stock system starts.
           - \`.tar\`: update for an installed version, also available in the menu under the updates.
           - The first start copies the Wi-Fi and Bluetooth firmware from the stock system of the device.
+          - Known issue: Wi-Fi is slow while a paired Bluetooth LE controller is switched off. Turning off Bluetooth avoids it.
 
           GitHub built these files from commit ${GITHUB_SHA}, see the
           [build log](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). To check that a file is

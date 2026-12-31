@@ -21,3 +21,8 @@ Mainline Linux, U-Boot and Mesa with the patches of the
   download. The updater of the device looks at these releases.
 - **Patches:** the kernel, U-Boot, TF-A and Mesa patches are exported from the port with its
   `tools/sync_patches.sh`. Change them there, not here.
+
+## Known issues
+
+- Wi-Fi is slow (about 20 instead of 40-50 Mbit/s) while a paired Bluetooth LE controller is switched off: Linux keeps
+  searching for it, and Wi-Fi and Bluetooth share the antenna. Turning off Bluetooth avoids it.
