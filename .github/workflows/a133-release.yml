@@ -40,13 +40,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: ROCKNIX-*-A133-*
+          pattern: ROCKNIX-{image,update}-A133-*
           merge-multiple: true
 
       - name: Check the files
         id: files
         run: |
           sha256sum ROCKNIX-A133.* | tee files.txt
+          [ "$(ls ROCKNIX-A133.* | wc -l)" = 4 ]
           for f in ROCKNIX-A133.*.sha256; do
             [ "$(awk '{print $1}' "$f")" = "$(sha256sum "${f%.sha256}" | awk '{print $1}')" ]
           done
