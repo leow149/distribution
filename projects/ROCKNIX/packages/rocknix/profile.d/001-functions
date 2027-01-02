@@ -186,46 +186,6 @@ function prerotate_env() {
   return 0
 }
 
-# App-side rotation: where the display can't rotate at scanout, KWin rotates
-# every frame with a GPU copy. An app that can rotate its own output instead
-# runs with the output unrotated, which KWin can then scan out directly.
-APP_ROTATION_FILE=/run/rocknix/app-rotation
-
-# app_rotation_set <output> <degrees>
-function app_rotation_set() {
-  local name=none
-  case "${2}" in
-    90)  name=right ;;
-    180) name=inverted ;;
-    270) name=left ;;
-  esac
-  kscreen-doctor "output.${1}.rotation.${name}" >/dev/null 2>&1
-}
-
-# app_rotation_start <output> <transform>: turn the rotation off until
-# app_rotation_reset. Fails, leaving nothing to reset, if KWin refuses.
-function app_rotation_start() {
-  mkdir -p "${APP_ROTATION_FILE%/*}"
-  echo "${1} ${2} $$" > "${APP_ROTATION_FILE}"
-  app_rotation_set "${1}" normal && return 0
-  rm -f "${APP_ROTATION_FILE}"
-  return 1
-}
-
-function app_rotation_reset() {
-  local out transform pid
-  read -r out transform pid 2>/dev/null < "${APP_ROTATION_FILE}" || return 0
-  app_rotation_set "${out}" "${transform}"
-  rm -f "${APP_ROTATION_FILE}"
-}
-
-# Restore the rotation if the runemu that set it is gone (killed before its reset)
-function app_rotation_reset_stale() {
-  local out transform pid
-  read -r out transform pid 2>/dev/null < "${APP_ROTATION_FILE}" || return 0
-  grep -qa runemu "/proc/${pid}/cmdline" 2>/dev/null || app_rotation_reset
-}
-
 function output_list() {
   kscreen-doctor -j 2>/dev/null | jq -r '
     .outputs[] | select(.enabled) | .currentModeId as $m | (.modes[] | select(.id == $m) | .size) as $s |

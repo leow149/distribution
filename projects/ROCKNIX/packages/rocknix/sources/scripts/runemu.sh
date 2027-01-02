@@ -338,58 +338,6 @@ case ${EMULATOR} in
     if [[ ${EXTRAOPTS} != 0 ]]; then
       RUNTHIS=$(echo ${RUNTHIS} | sed "s|--config|${EXTRAOPTS} --config|")
     fi
-
-    ### Where the display can't rotate, RetroArch turns the picture in its output
-    ### pass (free) instead of KWin copying every frame rotated. The output runs
-    ### unrotated during the game and is restored after it.
-    if [ "${DEVICE_APP_ROTATION}" = "true" ]; then
-      # A runemu that died without restoring the output would leave it at
-      # "normal" and hide the real transform from the query below.
-      app_rotation_reset_stale
-      read -r APPROT_OUTPUT APPROT_W APPROT_H APPROT_TRANSFORM _ <<< "$(output_list | awk '$5 == "true" { print; exit }')"
-      cfg_value() { sed -n "s/^${1} = \"\([0-9]*\)\"\$/\1/p" "${RETROARCH_APPEND_CONFIG}" | tail -n1; }
-      APPROT_AR_IDX=$(cfg_value aspect_ratio_index)
-      [ -z "${APPROT_AR_IDX}" ] && APPROT_AR_IDX=$(RETROARCH_APPEND_CONFIG=${RETROARCH_TEMP_CONFIG} cfg_value aspect_ratio_index)
-      # RetroArch's video_rotation counts 90 degree steps counter-clockwise
-      case ${APPROT_TRANSFORM} in
-        90)  APPROT_STEPS=3 ;;
-        180) APPROT_STEPS=2 ;;
-        270) APPROT_STEPS=1 ;;
-        *)   APPROT_STEPS="" ;;
-      esac
-      # A custom viewport (index 23, also used by bezels) or a config ratio
-      # (20) is given for the rotated output: leave those to KWin
-      case ${APPROT_AR_IDX}:${APPROT_W}:${APPROT_H} in
-        20:*|23:*|*::*|*:|*[!0-9:]*) APPROT_STEPS="" ;;
-      esac
-      if [ -n "${APPROT_STEPS}" ] && [ -n "${APPROT_OUTPUT}" ]; then
-        # Undone if KWin can't switch the output (see app_rotation_start below)
-        cp "${RETROARCH_APPEND_CONFIG}" "${RETROARCH_APPEND_CONFIG}.approt"
-        # Keep the game's (or the global) rotation setting on top of the panel's
-        GAME_ROTATION=$(cfg_value video_rotation)
-        [ -z "${GAME_ROTATION}" ] && GAME_ROTATION=$(RETROARCH_APPEND_CONFIG=${RETROARCH_TEMP_CONFIG} cfg_value video_rotation)
-        sed -i '/^video_rotation = /d' "${RETROARCH_APPEND_CONFIG}"
-        echo "video_rotation = \"$(( (${GAME_ROTATION:-0} + APPROT_STEPS) % 4 ))\"" >> "${RETROARCH_APPEND_CONFIG}"
-        # RetroArch turns the core's aspect with the rotation, but not a fixed
-        # ratio (4:3 etc.): give those as the inverted config ratio instead
-        APPROT_AR=$(awk -v i="${APPROT_AR_IDX}" 'BEGIN {
-          split("4/3 16/9 16/10 16/15 21/9 1/1 2/1 3/2 3/4 4/1 9/16 5/4 6/5 7/9 8/3 8/7 19/12 19/14 30/17 32/9", r, " ")
-          if (i != "" && i + 0 < 20) { split(r[i + 1], f, "/"); printf "%f", f[2] / f[1] } }')
-        if [ -n "${APPROT_AR}" ] && [ $(( APPROT_STEPS % 2 )) -eq 1 ]; then
-          sed -i '/^aspect_ratio_index = /d; /^video_aspect_ratio = /d; /^video_aspect_ratio_auto = /d' "${RETROARCH_APPEND_CONFIG}"
-          echo 'aspect_ratio_index = "20"' >> "${RETROARCH_APPEND_CONFIG}"
-          echo "video_aspect_ratio = \"${APPROT_AR}\"" >> "${RETROARCH_APPEND_CONFIG}"
-          echo 'video_aspect_ratio_auto = "false"' >> "${RETROARCH_APPEND_CONFIG}"
-        fi
-        # The fullscreen size is set for the rotated output; use the panel's own
-        sed -i '/^video_fullscreen_[xy] = /d' "${RETROARCH_APPEND_CONFIG}"
-        echo "video_fullscreen_x = \"${APPROT_W}\"" >> "${RETROARCH_APPEND_CONFIG}"
-        echo "video_fullscreen_y = \"${APPROT_H}\"" >> "${RETROARCH_APPEND_CONFIG}"
-        ${VERBOSE} && log $0 "App rotation: ${APPROT_OUTPUT} ${APPROT_TRANSFORM} -> normal, video_rotation $(( (${GAME_ROTATION:-0} + APPROT_STEPS) % 4 ))"
-      else
-        APPROT_STEPS=""
-      fi
-    fi
   ;;
   *)
     case ${PLATFORM} in
@@ -664,34 +612,6 @@ else
   prerotate_env
 fi
 
-if [ -n "${APPROT_STEPS}" ]; then
-  if app_rotation_start "${APPROT_OUTPUT}" "${APPROT_TRANSFORM}"; then
-    # Extend the scanout trap (if set), don't replace it
-    APPROT_PREV_TRAP=$(trap -p EXIT | sed "s/^trap -- '\(.*\)' EXIT$/\1/")
-    trap "app_rotation_reset; ${APPROT_PREV_TRAP}" EXIT
-  else
-    ${VERBOSE} && log $0 "App rotation: could not set ${APPROT_OUTPUT} to normal, KWin keeps rotating"
-    mv "${RETROARCH_APPEND_CONFIG}.approt" "${RETROARCH_APPEND_CONFIG}"
-  fi
-  rm -f "${RETROARCH_APPEND_CONFIG}.approt"
-fi
-
-# PPSSPP (through Mesa) and DraStic (through SDL2) draw their picture turned
-# and tell KWin about it, so the output keeps its rotation
-if [ "${DEVICE_APP_ROTATION}" = "true" ]; then
-  case "${EMULATOR}" in
-    ppsspp*|drastic*)
-      read -r _ _ _ APPROT_TRANSFORM _ <<< "$(output_list | awk '$5 == "true" { print; exit }')"
-      # They want the angle of the picture, output_list has that of the panel
-      case "${EMULATOR}:${APPROT_TRANSFORM}" in
-        ppsspp*:90|ppsspp*:180|ppsspp*:270) export MESA_VK_WSI_WL_OUTPUT_TRANSFORM=$(( 360 - APPROT_TRANSFORM )) ;;
-        # Only SDL2's GLES2 renderer can rotate, and it would take the desktop GL one
-        drastic*:90|drastic*:270)           export SDL_RENDER_DRIVER=opengles2 SDL_RENDER_WAYLAND_ROTATION=$(( 360 - APPROT_TRANSFORM )) ;;
-      esac
-      ;;
-  esac
-fi
-
 if [ "${EMULATOR}" = "retroarch" ] && [ "${DEVICE_HAS_DUAL_SCREEN}" = "true" ] && [ "$(compositor)" = "kwin" ]; then
   /usr/bin/vertical-check &
 fi
@@ -709,9 +629,6 @@ else
         ret_error=$?
         game_scope_stop ${ret_error}
 fi
-
-### Rotate the output back for the frontend
-app_rotation_reset
 
 es_thaw $$
 
